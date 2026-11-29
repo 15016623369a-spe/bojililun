@@ -9,7 +9,7 @@ import { getDb } from '@/lib/db';
 import { exportJournal } from '@/lib/export';
 import { trainingLog } from '@/lib/training-log';
 import { readCardPick } from '@/lib/ledger';
-import { calcMealTotals, formatDisplayKcal } from '@/lib/calculations';
+import { calcMealTotals } from '@/lib/calculations';
 import type { Card } from '@/lib/export';
 import { todayStr } from '@/lib/log';
 import { validDate } from '@/lib/period';
@@ -29,14 +29,6 @@ const minutesOf = (iso: string) => {
   return h * 60 + m;
 };
 
-/** 训练卡副标题：动作数 · 组数 · 容量（只算有重量和次数的组） */
-function workoutLine(c: Card) {
-  const sets = c.exercises.flatMap((m) => m.sets);
-  const volume = sets.reduce((sum, s) => sum + (s.weight_kg ?? 0) * (s.reps ?? 0), 0);
-  return [c.exercises.map((m) => m.exercise_name).join('、'), sets.length ? `${sets.length} 组` : '组数待补', volume ? `${Math.round(volume).toLocaleString('zh-CN')} kg` : '']
-    .filter(Boolean).join(' · ');
-}
-
 /** 记录：数据、计算与录入沿用手账（exportJournal / LedgerCards / LogScreen），版式用新版的大号日期、时间刻度和横向卡片。 */
 export default async function LogPage({ searchParams }: { searchParams: Promise<{ date?: string; card?: string }> }) {
   const sp = await searchParams;
@@ -51,19 +43,63 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
 
   const items: DeckItem[] = [
     ...day.entries.map((c): DeckItem => {
-      const sub = c.entry_type === 'meal'
-        ? [formatDisplayKcal(calcMealTotals(c.items).kcal), c.items.length > 1 ? `${c.items.length} 样` : c.items[0]?.portion_text ?? ''].filter(Boolean).join(' · ')
-        : c.entry_type === 'workout'
-          ? workoutLine(c)
-          : c.note ?? '';
+      if (c.entry_type === 'meal') {
+        const totals = calcMealTotals(c.items);
+        const macros = [
+          totals.protein_g !== null ? `蛋白 ${Math.round(totals.protein_g)}g` : '',
+          totals.carbs_g !== null ? `碳水 ${Math.round(totals.carbs_g)}g` : '',
+          totals.fat_g !== null ? `脂肪 ${Math.round(totals.fat_g)}g` : '',
+        ].filter(Boolean).join(' · ');
+        const fallbackSub = c.items.length > 1 ? `共 ${c.items.length} 样食物` : (c.items[0]?.portion_text ?? '');
+        return {
+          key: `card-${c.id}`,
+          cardId: c.id,
+          kind: c.entry_type,
+          time: clock.format(new Date(c.logged_at)),
+          minutes: minutesOf(c.logged_at),
+          title: c.summary_title,
+          metric: totals.kcal !== null
+            ? {
+                value: (totals.hasEstimates ? Math.round(totals.kcal / 10) * 10 : Math.round(totals.kcal)).toLocaleString('zh-CN'),
+                unit: '千卡',
+                approx: totals.hasEstimates,
+              }
+            : undefined,
+          sub: macros || fallbackSub,
+          pending: Boolean(picks[c.id]),
+        };
+      }
+      if (c.entry_type === 'workout') {
+        const sets = c.exercises.flatMap((m) => m.sets);
+        const volume = sets.reduce((sum, s) => sum + (s.weight_kg ?? 0) * (s.reps ?? 0), 0);
+        const moveNames = c.exercises.map((m) => m.exercise_name).join(' · ');
+        return {
+          key: `card-${c.id}`,
+          cardId: c.id,
+          kind: c.entry_type,
+          time: clock.format(new Date(c.logged_at)),
+          minutes: minutesOf(c.logged_at),
+          title: moveNames || c.summary_title,
+          metric: volume > 0
+            ? { value: Math.round(volume).toLocaleString('zh-CN'), unit: 'kg' }
+            : sets.length > 0
+              ? { value: String(sets.length), unit: '组' }
+              : undefined,
+          sub: [c.exercises.length ? `${c.exercises.length} 个动作` : '', sets.length ? `${sets.length} 组` : '组数待补'].filter(Boolean).join(' · '),
+          pending: Boolean(picks[c.id]),
+        };
+      }
       return {
         key: `card-${c.id}`, cardId: c.id, kind: c.entry_type, time: clock.format(new Date(c.logged_at)), minutes: minutesOf(c.logged_at),
-        title: c.summary_title, sub, pending: Boolean(picks[c.id]),
+        title: c.summary_title, sub: c.note ?? '', pending: Boolean(picks[c.id]),
       };
     }),
     ...day.body_metrics.map((m, i): DeckItem => ({
       key: `metric-${i}-${m.logged_at}`, kind: 'body_metrics', time: clock.format(new Date(m.logged_at)), minutes: minutesOf(m.logged_at),
-      title: `${m.weight_kg} kg`, sub: m.note || '体重记录', pending: false,
+      title: m.note || '晨重记录',
+      metric: { value: String(m.weight_kg), unit: 'kg' },
+      sub: '体重手账',
+      pending: false,
     })),
   ].sort((a, b) => a.minutes - b.minutes);
 
@@ -77,12 +113,12 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
       back={past ? { href: `/history/calendar?date=${past}`, label: '月历' } : undefined}
       headerAction={past ? <div className="journal-head-actions"><span className="journal-head-label">记录</span></div> : <RecordHeadButtons />}
       hero={past ? <BigDate date={today} note={`${meals} 餐 · ${workouts} 次训练`}>
-        {kcal > 0 && <small className="hero-kcal"><b>{Math.round(kcal).toLocaleString('zh-CN')}</b> kcal 摄入</small>}
+        {kcal > 0 && <small className="hero-kcal"><b>{Math.round(kcal).toLocaleString('zh-CN')}</b> 千卡摄入</small>}
       </BigDate> : <div className="record-hero">
         {/* 今天：大标题加一行小字，不再叠一个超大日期（11 月 24 日用户觉得原版式太满） */}
         <p className="hero-word">今天</p>
         <p className="record-hero-sub">{Number(today.slice(5, 7))} 月 {Number(today.slice(8))} 日 {weekdayOf(today)}
-          {items.length > 0 && <> · {meals} 餐 · {workouts} 次训练{kcal > 0 && <> · <b>{Math.round(kcal).toLocaleString('zh-CN')}</b> kcal</>}</>}</p>
+          {items.length > 0 && <> · {meals} 餐 · {workouts} 次训练{kcal > 0 && <> · <b>{Math.round(kcal).toLocaleString('zh-CN')}</b> 千卡</>}</>}</p>
       </div>}>
       {/* 我的教练：和记录分开的入口，需要时点开 */}
       {!past && <CoachPreview entry="tile" />}

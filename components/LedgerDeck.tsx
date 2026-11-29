@@ -18,6 +18,7 @@ export type DeckItem = {
   time: string;
   minutes: number;
   title: string;
+  metric?: { value: string; unit: string; approx?: boolean };
   sub: string;
   pending: boolean;
 };
@@ -44,7 +45,10 @@ function backOf(item: DeckItem, card: Card | undefined) {
     return {
       rows: card.items.map((i) => ({ name: [i.food_name, i.portion_text].filter(Boolean).join(' '), value: i.kcal === null ? '—' : `≈${fmt(i.kcal)}` })),
       more: '样', stack: false, max: BACK_ROWS.meal,
-      foot: [totals.kcal !== null ? `≈${fmt(totals.kcal)} kcal` : null, totals.protein_g !== null ? `蛋白 ${fmt(totals.protein_g)} g` : null].filter((x): x is string => Boolean(x)),
+      foot: [
+        totals.kcal !== null ? `${totals.hasEstimates ? '≈' : ''}${fmt(totals.hasEstimates ? Math.round(totals.kcal / 10) * 10 : totals.kcal)} 千卡` : null,
+        totals.protein_g !== null ? `蛋白 ${fmt(totals.protein_g)}g` : null,
+      ].filter((x): x is string => Boolean(x)),
     };
   }
   if (card?.entry_type === 'workout') {
@@ -139,24 +143,36 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
         const isFlipped = flipped === item.key;
         return <article key={item.key} data-key={item.key} className={`deck-card ${KIND_CLASS[item.kind]}`}
           data-flipped={isFlipped || undefined} data-lifted={editing === item.key || undefined}>
-          {/* 正面：类别、标题、时间（同一时间只放一面） */}
+          {/* 正面：顶栏类别+时间、标题、核心指标与营养/组数摘要（紧凑无空洞） */}
           {!isFlipped && <button type="button" className="deck-card-body deck-face" aria-expanded={false} onClick={() => flip(item.key)}>
-            <span className="deck-kind"><Icon name={KIND[item.kind].icon} size={17} />{KIND[item.kind].label}
-              {item.pending && <em className="deck-pending">{item.kind === 'meal' ? '可校正' : '待补'}</em>}</span>
+            <span className="deck-kind">
+              <span className="deck-kind-label"><Icon name={KIND[item.kind].icon} size={16} />{KIND[item.kind].label}</span>
+              {item.pending
+                ? <em className="deck-pending">{item.kind === 'meal' ? '可校正' : '待补'}</em>
+                : <time className="deck-time">{item.time}</time>}
+            </span>
             <strong>{item.title}</strong>
-            <b className="big-num">{item.time}</b>
-            {item.sub && <small>{item.sub}</small>}
+            {item.metric ? (
+              <b className="big-num deck-metric">
+                {item.metric.approx && <span className="deck-approx">≈</span>}
+                {item.metric.value}
+                <span className="deck-unit">{item.metric.unit}</span>
+              </b>
+            ) : (
+              <b className="big-num deck-metric is-time">{item.time}</b>
+            )}
+            {item.sub && <small>{item.pending ? `${item.time} · ${item.sub}` : item.sub}</small>}
           </button>}
           {/* 背面：明细几行 + 合计；点空白处翻回去，「编辑」打开抽屉 */}
           {isFlipped && <div className="deck-face deck-back" role="button" tabIndex={0} aria-expanded
             onClick={() => flip(item.key)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(item.key); } }}>
             <div className="deck-back-head">
-              <span className="deck-back-kind">{KIND[item.kind].label}</span>
+              <span className="deck-back-kind">{KIND[item.kind].label} · {item.time}</span>
               {c && <button type="button" className="deck-back-edit"
                 onClick={(e) => { e.stopPropagation(); edit(item, e.currentTarget.closest<HTMLElement>('.deck-card'), e.detail === 0); }}>编辑</button>}
             </div>
             {item.kind === 'body_metrics'
-              ? <b className="deck-back-big">{item.title.replace(/ kg$/, '')}<small>kg</small></b>
+              ? <b className="deck-back-big">{item.metric?.value ?? item.title}<small>{item.metric?.unit ?? 'kg'}</small></b>
               : <ul className={`deck-back-rows${back.stack ? ' stack' : ''}`}>
                 {back.rows.slice(0, back.max).map((row, i) => <li key={i}><span>{row.name}</span>{row.value && <b>{row.value}</b>}</li>)}
                 {back.rows.length > back.max && <li className="more"><span>还有 {back.rows.length - back.max} {back.more}</span></li>}

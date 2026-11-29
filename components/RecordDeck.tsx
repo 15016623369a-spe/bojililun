@@ -19,25 +19,40 @@ const minuteOf = (time?: string) => {
 };
 const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
-function cardText(entry: JournalEntry) {
+function cardText(entry: JournalEntry): {
+  main: string;
+  metric?: { value: string; unit: string; approx?: boolean };
+  sub: string;
+} {
   const payload = entry.payload;
   if (entry.kind === 'meal') {
     const items = payload?.items ?? [];
     const nutrition = payload ? mealNutrition([{ ...payload, planned: false }]) : undefined;
-    const kcal = nutrition?.counted ? `≈ ${nutrition.totals.kcal} kcal` : nutrition?.pending ? '热量待补' : '';
+    const macros = nutrition?.counted
+      ? [
+          `蛋白 ${Math.round(nutrition.totals.protein)}g`,
+          `碳水 ${Math.round(nutrition.totals.carb)}g`,
+          `脂肪 ${Math.round(nutrition.totals.fat)}g`,
+        ].join(' · ')
+      : nutrition?.pending ? '热量待补' : '';
     const amount = items.length === 1 && !/^(未填写|适量)$/.test(items[0].amount) ? items[0].amount : '';
     return {
       main: items.length ? items.slice(0, 2).map((item) => item.name).join(' + ') : entry.detail,
-      sub: [entry.title, amount, items.length > 2 ? `另 ${items.length - 2} 样` : '', kcal].filter(Boolean).join(' · '),
+      metric: nutrition?.counted
+        ? { value: Math.round(nutrition.totals.kcal).toLocaleString('zh-CN'), unit: '千卡', approx: true }
+        : undefined,
+      sub: macros || [entry.title, amount, items.length > 2 ? `另 ${items.length - 2} 样` : ''].filter(Boolean).join(' · '),
     };
   }
   if (entry.kind === 'training') {
     const exercises = payload?.exercises ?? [];
     const first = exercises[0];
+    const totalSets = exercises.reduce((sum, item) => sum + (item.sets ?? 0), 0);
     const data = first ? [first.weight, first.sets === undefined ? '' : `${first.sets} 组`, first.reps ? `${first.reps} 次` : '', first.duration]
       .filter(Boolean).join(' × ') : '';
     return {
       main: exercises.map((item) => item.name).join('、') || (payload && trainingSummary(payload)) || entry.detail,
+      metric: totalSets > 0 ? { value: String(totalSets), unit: '组' } : undefined,
       sub: [data, exercises.length > 1 ? `共 ${exercises.length} 个动作` : '', entry.note].filter(Boolean).join(' · ')
         || entry.meta || (payload?.regions?.length ? `${payload.regions.join('、')}训练` : ''),
     };
@@ -169,10 +184,18 @@ export default function RecordDeck({ entries: given, isToday, freshId, onSaved, 
         const fresh = entry.id === freshId;
         return <article key={entry.id} className={`deck-card ${entry.kind}`} data-active={i === active || undefined} data-fresh={fresh || undefined}>
           <button type="button" className="deck-card-body" aria-haspopup="dialog" onClick={() => { setError(''); setOpenId(entry.id); }}>
-            <span className="deck-kind"><Icon name={KIND[entry.kind].icon} size={17} />{KIND[entry.kind].label}
-              {entry.payload?.planned && <em>计划</em>}</span>
-            <b className="big-num">{entry.time || '--:--'}</b>
+            <span className="deck-kind">
+              <span className="deck-kind-label"><Icon name={KIND[entry.kind].icon} size={16} />{KIND[entry.kind].label}{entry.payload?.planned && <em>计划</em>}</span>
+              {entry.time && <time className="deck-time">{entry.time}</time>}
+            </span>
             <strong>{text.main}</strong>
+            {text.metric && (
+              <b className="big-num deck-metric">
+                {text.metric.approx && <span className="deck-approx">≈</span>}
+                {text.metric.value}
+                <span className="deck-unit">{text.metric.unit}</span>
+              </b>
+            )}
             {text.sub && <small>{text.sub}</small>}
           </button>
           {fresh && <div className="deck-fresh">
