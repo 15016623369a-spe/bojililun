@@ -11,3 +11,4 @@ data/uploads/
 data/gifs/
 *.tsbuildinfo
 .DS_Store
+/dist

@@ -5,6 +5,7 @@ import TrainingExercisePicker from './TrainingExercisePicker';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PlanItem, SetRow } from '@/lib/types';
+import type { OverloadAdvice } from '@/lib/progressive-overload';
 import { buildHorizontalSlots, buildWorkoutTimeline, formatClock, formatHHMM } from '@/lib/timeline';
 import { playCheckClick, playChime, playStepTick, unlockChime, useWakeLock } from '@/lib/rest-alert';
 import { offlineFetch } from '@/lib/offline-api';
@@ -30,6 +31,7 @@ export default function WorkoutTimeline({
   initialSets,
   demonstrations,
   priorBest = {},
+  overloadMap = {},
   quickRows = [],
 }: {
   today: string;
@@ -38,6 +40,7 @@ export default function WorkoutTimeline({
   initialSets: SetRow[];
   demonstrations: Record<string, DemoMedia>;
   priorBest?: Record<string, number>;
+  overloadMap?: Record<number, OverloadAdvice>;
   quickRows?: QuickRow[];
 }) {
   const router = useRouter();
@@ -468,6 +471,7 @@ export default function WorkoutTimeline({
               key={focusedCard.planItemId}
               block={focusedCard}
               media={focusedMedia}
+              overload={overloadMap[focusedCard.planItemId]}
               weight={focusedVals.weight}
               reps={focusedVals.reps}
               completed={Boolean(plan.find(p => p.id === focusedCard.planItemId)?.done)}

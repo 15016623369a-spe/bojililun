@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { SetRow } from '@/lib/types';
+import type { OverloadAdvice } from '@/lib/progressive-overload';
 import { formatClock, restPhase, type RestPhase, type TimelineBlock } from '@/lib/timeline';
 import HalftoneImage from './ui/HalftoneImage';
 import { playStepTick } from '@/lib/rest-alert';
@@ -14,6 +15,7 @@ function haptic(ms = 6) { try { navigator.vibrate?.(ms); } catch { /* ignore */ 
 export default function TimelineBlockActive({
   block,
   media,
+  overload,
   weight,
   reps,
   completed,
@@ -37,6 +39,7 @@ export default function TimelineBlockActive({
 }: {
   block: TimelineBlock;
   media?: DemoMedia;
+  overload?: OverloadAdvice;
   weight: string;
   reps: string;
   completed: boolean;
@@ -162,6 +165,28 @@ export default function TimelineBlockActive({
             <em>次</em>
           </button>
         </div>
+        {overload && (
+          <div className="wt-overload-wrap">
+            <button
+              type="button"
+              className="wt-overload-pill"
+              data-kind={overload.kind}
+              data-applied={Math.abs(weightNum - overload.suggestedWeight) < 0.01 || undefined}
+              title={overload.detail}
+              onClick={() => {
+                haptic();
+                onWeightChange(String(overload.suggestedWeight));
+              }}
+            >
+              <i aria-hidden="true" />
+              <span>
+                {Math.abs(weightNum - overload.suggestedWeight) < 0.01 && overload.kind === 'increase'
+                  ? `已采纳渐进建议 · ${overload.suggestedWeight} kg (+${overload.deltaKg})`
+                  : overload.badge}
+              </span>
+            </button>
+          </div>
+        )}
         <div className="wt-center-cta">
           {isLiftingThis ? (
             <>

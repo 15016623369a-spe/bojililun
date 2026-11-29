@@ -1,0 +1,210 @@
+.fc-intro {
+  --paper: #f2efe7;
+  --inset: clamp(32px, 6.5vw, 128px);
+  --roman: "Didot", "Bodoni 72", "Cormorant Garamond", "Times New Roman", Georgia, serif;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  isolation: isolate;
+  overflow: auto;
+  box-sizing: border-box;
+  color-scheme: dark;
+  background: #020304;
+  color: var(--paper);
+  font-family: var(--font-num, "FitCheck Sans", -apple-system, "PingFang SC", sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+.fc-intro *, .fc-intro *::after { box-sizing: border-box; }
+.fc-intro::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #020304;
+  opacity: 0;
+  transition: opacity 360ms cubic-bezier(.4,0,.3,1);
+}
+.fc-intro[data-leaving="true"]::after { opacity: 1; }
+.fc-intro__canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fc-intro__bar {
+  position: absolute;
+  inset: max(28px, env(safe-area-inset-top)) var(--inset) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fc-intro__brand {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font: 700 20px/1 var(--font-num, "FitCheck Sans", -apple-system, sans-serif);
+  letter-spacing: -.03em;
+}
+.fc-intro button { cursor: pointer; font-family: inherit; }
+.fc-intro__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fc-intro__sex {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 100px;
+  border: 1px solid #ffffff2e;
+  background: #15171baa;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.fc-intro__sex button {
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  color: #aeb2b5;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color .2s, color .2s;
+}
+.fc-intro__sex button[data-on="true"] {
+  background: var(--paper);
+  color: #111315;
+}
+.fc-intro .fc-intro__skip {
+  border-radius: 100px;
+  border: 1px solid #ffffff32;
+  padding: 8px 19px;
+  color: #d0d1cf;
+  background: #15171baa;
+  font-size: 12px;
+  letter-spacing: .12em;
+}
+.fc-intro .fc-intro__copy {
+  position: absolute;
+  top: 28%;
+  left: var(--inset);
+  margin: 0;
+  font: 400 clamp(26px, 3.8vw, 64px)/1.22 var(--roman);
+  letter-spacing: .035em;
+  /* Accessible text also supplies the responsive metrics for the Canvas lettering. */
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.fc-intro__copy span {
+  display: block;
+  width: max-content;
+  padding-right: .08em;
+}
+.fc-intro__copy span:nth-child(2) { color: #d3d4d1; }
+.fc-intro__copy span:last-child {
+  margin-top: .56em;
+  font: 400 1.05em/1.3 "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+  letter-spacing: .23em;
+  color: #eeeee9;
+  text-shadow: 0 0 18px #c6dcf328;
+}
+.fc-intro__portal {
+  position: absolute;
+  left: var(--inset);
+  bottom: calc(48px + env(safe-area-inset-bottom));
+  width: min(400px, 45%);
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.fc-intro__capsule {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  padding: 5px;
+  border: 1px solid #d7e2e32d;
+  border-radius: 32px;
+  background: linear-gradient(110deg,#25282cb8,#14161aba);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px #ffffff08, 0 10px 35px #0005;
+  transition: border-color .2s;
+}
+.fc-intro__capsule:focus-within { border-color: #bfc7cc95; }
+.fc-intro__capsule input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  padding: 0 14px;
+  outline: none;
+  font: inherit;
+  font-size: 14px;
+}
+.fc-intro__capsule input::placeholder { color: #afb2b4; }
+.fc-intro .fc-intro__enter {
+  background: var(--paper);
+  color: #151719;
+  border: 0;
+  border-radius: 30px;
+  padding: 0 18px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  transition: transform .18s, box-shadow .18s;
+}
+.fc-intro__enter span { padding-left: 7px; }
+.fc-intro .fc-intro__setup {
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #bbbcb9;
+  font-size: 12px;
+  letter-spacing: .08em;
+  padding: 8px 4px;
+  text-decoration: underline;
+  text-decoration-color: #ffffff40;
+  text-underline-offset: 5px;
+}
+.fc-intro__portal [role="alert"] { font-size: 13px; }
+.fc-intro button:focus-visible { outline: 2px solid #d9e3e7; outline-offset: 3px; }
+@media (hover: hover) {
+  .fc-intro__enter:hover { box-shadow: 0 0 20px #ebe9de29; transform: translateY(-1px); }
+  .fc-intro .fc-intro__setup:hover, .fc-intro .fc-intro__skip:hover { color: white; }
+}
+.fc-intro__enter:active { transform: scale(.98); }
+@media (max-width: 980px) {
+  .fc-intro { --inset: clamp(20px, 5.2vw, 44px); }
+  .fc-intro__bar { top: calc(18px + env(safe-area-inset-top)); }
+  .fc-intro .fc-intro__copy {
+    top: max(74px, 10.5%);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: max-content;
+    max-width: calc(100% - 2 * var(--inset));
+    text-align: center;
+    font-size: clamp(20px, 4.8vw, 38px);
+  }
+  .fc-intro__copy span { margin-inline: auto; }
+  .fc-intro__copy span:last-child { font-size: 1.26em; margin-top: .40em; }
+  .fc-intro__portal {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    width: min(420px, calc(100% - 2 * var(--inset)));
+    justify-items: center;
+  }
+  .fc-intro__capsule input { font-size: 16px; padding-left: 14px; }
+  .fc-intro .fc-intro__enter { padding: 0 16px; }
+}
+@media (max-width: 480px) {
+  .fc-intro .fc-intro__copy { font-size: clamp(20px, 5.8vw, 30px); }
+}
+@media (max-height: 520px) {
+  .fc-intro__bar { top: 12px; }
+  .fc-intro .fc-intro__copy { top: 65px; font-size: clamp(20px, 6vh, 30px); }
+  .fc-intro__portal { top: max(190px, 62%); bottom: auto; padding-bottom: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-intro::after, .fc-intro button, .fc-intro__capsule { transition: none; }
+}

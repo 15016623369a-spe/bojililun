@@ -3,6 +3,8 @@ import JournalShell from '@/components/JournalShell';
 import WorkoutTimeline from '@/components/WorkoutTimeline';
 import { weekdayOf } from '@/components/ui/BigDate';
 import { liveTraining, daySessions, exercisePerformance, getPlan, getSessionSets, sessionPlan, todayStr } from '@/lib/core/workout';
+import { getDb } from '@/lib/db';
+import { computeOverloadMap } from '@/lib/progressive-overload';
 import { journalForDate } from '@/lib/core/journal';
 import { hasRecordedData } from '@/lib/journal';
 import { getExercise } from '@/lib/exercise';
@@ -46,6 +48,8 @@ export default function TrainPage() {
       ]),
   );
 
+  const overloadMap = computeOverloadMap(getDb(), today, plan);
+
   return (
     <JournalShell
       active="plan"
@@ -77,6 +81,7 @@ export default function TrainPage() {
         initialSets={activeSets}
         demonstrations={demonstrations}
         priorBest={priorBest}
+        overloadMap={overloadMap}
         quickRows={listedQuickWorkouts.map((entry) => ({
           key: String(entry.id),
           href: `/history/${today}`,

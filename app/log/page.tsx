@@ -7,6 +7,7 @@ import CoachPreview from '@/components/fc/CoachPreview';
 import BigDate, { weekdayOf } from '@/components/ui/BigDate';
 import { getDb } from '@/lib/db';
 import { exportJournal } from '@/lib/export';
+import { trainingLog } from '@/lib/training-log';
 import { readCardPick } from '@/lib/ledger';
 import { calcMealTotals, formatDisplayKcal } from '@/lib/calculations';
 import type { Card } from '@/lib/export';
@@ -67,7 +68,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   ].sort((a, b) => a.minutes - b.minutes);
 
   const meals = day.entries.filter((c) => c.entry_type === 'meal').length;
-  const workouts = day.entries.filter((c) => c.entry_type === 'workout').length;
+  const workouts = trainingLog(db, today, today).length;
   const kcal = day.daily_summary.intake.kcal ?? 0;
   const backdrop = await readBackdrop();
 

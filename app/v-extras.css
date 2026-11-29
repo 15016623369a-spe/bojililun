@@ -136,3 +136,83 @@ html:has(.snap) body { background: var(--canvas); }
 @media (prefers-reduced-motion: reduce) {
   .snap-msg, .snap-dots i, .snap-scan, .snap-capture-icon, .meal-card, .meal-kcal, .extra-item { animation: none !important; }
 }
+
+/* Qoder Sites 窄屏右下角悬浮角标避让：保留角标完整展示，同时确保底部胶囊导航与抽屉主按钮零遮挡 */
+@media (max-width: 768px) {
+  .journal-footer {
+    padding-bottom: calc(50px + env(safe-area-inset-bottom)) !important;
+  }
+  .fc-dock-inner,
+  .fc-dock-inner.nav-only {
+    padding-bottom: calc(50px + env(safe-area-inset-bottom)) !important;
+  }
+  .journal-shell.is-plan {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom)) !important;
+  }
+  .plan-detail .plan-start {
+    margin-bottom: 38px;
+  }
+  .fc-dict-sheet {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* ---------- 内嵌高精度数字与拉丁字型（零外网依赖，Mac + Windows 一致高级感） ---------- */
+@font-face {
+  font-family: 'FitCheck Sans';
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-cn: 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Hiragino Sans GB', 'Source Han Sans SC', 'Noto Sans SC', sans-serif;
+  --font-num: 'FitCheck Sans', -apple-system, BlinkMacSystemFont, var(--font-cn);
+}
+
+body,
+.fc,
+.journal-shell {
+  font-family: 'FitCheck Sans', -apple-system, BlinkMacSystemFont, var(--font-cn) !important;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+/* 统一提实字重（方案 C 清朗半粗体：数字 580 适中厚度 + 中文 600/700 扎实黑体） */
+.wt-stage-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.wt-center-readout { font-weight: 600; color: var(--ink-2); }
+.wt-set-pill { font-weight: 600; }
+.wt-val-btn b { font-weight: 700; font-size: 16.5px; }
+.wt-val-btn em { font-weight: 600; }
+.wt-action-pill { font-weight: 700; letter-spacing: 0.015em; }
+.wt-side-ghost { font-weight: 600; }
+.wt-overload-pill { font-weight: 600; }
+.free-live-info { font-weight: 700; }
+.free-live-strip .runner-quiet { font-weight: 600; }
+.fc-tabs .fc-tab, .journal-shell .journal-nav a { font-weight: 600; }
+.wt-tabs .fc-tab.on, .fc-tabs .fc-tab.on, .journal-shell .journal-nav a[aria-current] { font-weight: 700; }
+.wt-card-title, .wt-dock-title { font-weight: 700; }
+.wt-seg-row b { font-weight: 600; }
+.wt-seg-idx { font-weight: 600; }
+
+.wt-clock,
+.rn-sw-time,
+.rn-min-timer {
+  font-family: var(--font-num);
+  font-weight: 580;
+  letter-spacing: -0.035em;
+}
+
+.wt-stage-box .wt-clock {
+  font-family: var(--font-num);
+  font-size: clamp(66px, 19vw, 80px);
+  font-weight: 580;
+  letter-spacing: -0.035em;
+  opacity: 0.94;
+}
+
+.wt-hero[data-phase="idle"] .wt-stage-box .wt-clock,
+.wt-hero[data-phase="idle"] .wt-clock,
+.rn-min-hero[data-phase="idle"] .rn-min-timer {
+  opacity: 0.88;
+}

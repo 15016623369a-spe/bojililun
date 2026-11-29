@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/lib/db": ["./qoder/overrides/db.ts"],
+      "@/*": ["./*"],
+      "next": ["./qoder/src/shims/next-types.ts"],
+      "next/link": ["./qoder/src/shims/next-link.tsx"],
+      "next/navigation": ["./qoder/src/shims/next-navigation.ts"],
+      "next/headers": ["./qoder/src/shims/next-headers.ts"],
+      "next/server": ["./qoder/src/shims/next-server.ts"],
+      "node:sqlite": ["./qoder/src/shims/node-sqlite.ts"],
+      "node:crypto": ["./qoder/src/shims/node-crypto.ts"]
+    }
+  },
+  "include": [
+    "qoder/src/**/*.ts",
+    "qoder/src/**/*.tsx",
+    "qoder/overrides/**/*.ts",
+    "qoder/overrides/**/*.tsx",
+    "components/**/*.ts",
+    "components/**/*.tsx",
+    "lib/progressive-overload.ts"
+  ],
+  "exclude": ["node_modules", "dist", ".next"]
+}
