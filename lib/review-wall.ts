@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { exportJournal } from './export';
 import { addDays } from './period';
-import { ACTIVITY, GOAL, bmr as mifflin, suggestedMacros, type ActivityKey, type GoalKey } from './nutrition';
+import { ACTIVITY, GOAL, bmr as mifflin, resolveProfileMacros, type ActivityKey, type GoalKey } from './nutrition';
 import { daySessions } from './core/workout';
 import { muscleActivity, trainingLog, trainingTimeByDay, type LoggedWorkout } from './training-log';
 import { getProfileRow } from './core/meals';
@@ -116,12 +116,12 @@ function readProfile(): WallProfile | null {
   const activity = (row.activity in ACTIVITY ? row.activity : 'moderate') as ActivityKey;
   const goal = (row.goal in GOAL ? row.goal : 'maintain') as GoalKey;
   if (!sex || !(row.age > 0) || !(row.height_cm > 0) || !(row.weight_kg > 0) || !(row.target_kcal > 0)) return null;
-  const macros = suggestedMacros(row.target_kcal, row.target_protein);
+  const macros = resolveProfileMacros(row);
   return {
     sex, age: row.age, height: row.height_cm, weight: row.weight_kg,
     activity, activityLabel: ACTIVITY[activity].label, activityDesc: ACTIVITY[activity].desc, factor: ACTIVITY[activity].factor,
     goal, goalLabel: GOAL[goal].label,
-    targetKcal: row.target_kcal, protein: macros.protein, carbs: macros.carb, fat: macros.fat,
+    targetKcal: macros.kcal, protein: macros.protein, carbs: macros.carb, fat: macros.fat,
   };
 }
 

@@ -9,7 +9,7 @@ import type { AssistantReply, FoodItem, MealRecord, TodayPayload } from '../type
 
 const TZ = process.env.APP_TZ || 'Asia/Shanghai';
 
-interface ProfileRow {
+export interface ProfileRow {
   name: string;
   sex: string;
   age: number;
@@ -17,8 +17,12 @@ interface ProfileRow {
   weight_kg: number;
   activity: string;
   goal: string;
+  protein_per_kg?: number;
   target_kcal: number;
   target_protein: number;
+  target_carb?: number | null;
+  target_fat?: number | null;
+  custom_macros?: number;
 }
 
 function clampGrams(g: unknown): number {

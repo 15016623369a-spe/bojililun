@@ -4,8 +4,11 @@ import LedgerDeck, { type DeckItem } from '@/components/LedgerDeck';
 import LogScreen from '@/components/fc/LogScreen';
 import RecordHeadButtons from '@/components/fc/RecordHeadButtons';
 import CoachPreview from '@/components/fc/CoachPreview';
+import MacroTargetBar from '@/components/MacroTargetBar';
 import BigDate, { weekdayOf } from '@/components/ui/BigDate';
 import { getDb } from '@/lib/db';
+import { getProfileRow } from '@/lib/core/meals';
+import { getTrainingProfile } from '@/lib/core/training-profile';
 import { exportJournal } from '@/lib/export';
 import { trainingLog } from '@/lib/training-log';
 import { readCardPick } from '@/lib/ledger';
@@ -105,7 +108,10 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
 
   const meals = day.entries.filter((c) => c.entry_type === 'meal').length;
   const workouts = trainingLog(db, today, today).length;
-  const kcal = day.daily_summary.intake.kcal ?? 0;
+  const intake = day.daily_summary.intake;
+  const kcal = intake.kcal ?? 0;
+  const nutritionProfile = getProfileRow();
+  const trainProfile = getTrainingProfile();
   const backdrop = await readBackdrop();
 
   return (
@@ -122,6 +128,18 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
       </div>}>
       {/* 我的教练：和记录分开的入口，需要时点开 */}
       {!past && <CoachPreview entry="tile" />}
+      <MacroTargetBar
+        consumed={{
+          kcal: intake.kcal ?? 0,
+          carb: intake.carbs_g ?? 0,
+          protein: intake.protein_g ?? 0,
+          fat: intake.fat_g ?? 0,
+        }}
+        profile={nutritionProfile ? { ...nutritionProfile } : null}
+        fallbackSex={trainProfile.sex === 'female' ? 'female' : 'male'}
+        fallbackWeight={trainProfile.weights[0]?.weight}
+        past={Boolean(past)}
+      />
       <div id="record-recovery-slot" />
       <LedgerDeck key={`${today}:${selectedCard ?? ''}`} items={items} cards={day.entries} picks={picks}
         past={Boolean(past)} selectedCard={selectedCard} />

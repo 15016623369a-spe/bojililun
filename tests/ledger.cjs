@@ -474,6 +474,19 @@ test('热量目标有下限，未成年不按减脂扣热量', () => {
   // 常见情况不受影响
   const man = calcTargets({ ...person, sex: 'male', age: 30, height_cm: 178, weight_kg: 80, activity: 'moderate' });
   assert.equal(man.target_kcal, Math.round((man.tdee - 400) / 10) * 10);
+  // 自动推荐与手动自定义碳蛋脂统一读取
+  const { kcalFromMacros, resolveProfileMacros, suggestedMacros } = require('../lib/nutrition.ts');
+  assert.equal(kcalFromMacros(250, 150, 60), 2140);
+  const autoResolved = resolveProfileMacros({ goal: 'bulk', target_kcal: 2800, target_protein: 140, custom_macros: 0 });
+  assert.deepEqual(
+    [autoResolved.custom, autoResolved.kcal, autoResolved.protein, autoResolved.carb, autoResolved.fat],
+    [false, 2800, 140, suggestedMacros(2800, 140).carb, suggestedMacros(2800, 140).fat],
+  );
+  const customResolved = resolveProfileMacros({ goal: 'cut', target_kcal: 2140, target_protein: 150, target_carb: 250, target_fat: 60, custom_macros: 1 });
+  assert.deepEqual(
+    [customResolved.custom, customResolved.kcal, customResolved.protein, customResolved.carb, customResolved.fat],
+    [true, 2140, 150, 250, 60],
+  );
 });
 test('回顾与统计共用手账训练：训练页和语音同一天，不重复计，移除后两页都不算', () => {
   freshModules();

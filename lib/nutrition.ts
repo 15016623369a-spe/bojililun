@@ -35,6 +35,9 @@ export interface Profile extends ProfileInput {
   id: 1;
   target_kcal: number;
   target_protein: number;
+  target_carb?: number | null;
+  target_fat?: number | null;
+  custom_macros?: number;
   updated_at: string;
 }
 
@@ -91,6 +94,48 @@ export function suggestedMacros(targetKcal: number, proteinG: number) {
     protein: proteinG,
     fat: Math.round(fatKcal / 9),
     carb: Math.round(carbKcal / 4),
+  };
+}
+
+/** 按三大营养素克数换算总千卡（4 / 4 / 9） */
+export function kcalFromMacros(carb: number, protein: number, fat: number): number {
+  return Math.max(0, Math.round(carb * 4 + protein * 4 + fat * 9));
+}
+
+/** 统一读取用户的每日碳蛋脂与热量目标（自动公式或手动自定义共用） */
+export function resolveProfileMacros(row: {
+  goal?: string;
+  target_kcal: number;
+  target_protein: number;
+  target_carb?: number | null;
+  target_fat?: number | null;
+  custom_macros?: number | null;
+}) {
+  const goal = (row.goal && row.goal in GOAL ? row.goal : 'maintain') as GoalKey;
+  const custom = Boolean(row.custom_macros) && row.target_carb !== null && row.target_carb !== undefined && row.target_fat !== null && row.target_fat !== undefined;
+  if (custom) {
+    const carb = Math.max(0, Math.round(Number(row.target_carb) || 0));
+    const protein = Math.max(0, Math.round(Number(row.target_protein) || 0));
+    const fat = Math.max(0, Math.round(Number(row.target_fat) || 0));
+    return {
+      goal,
+      goalLabel: GOAL[goal].label,
+      custom: true,
+      kcal: row.target_kcal > 0 ? Math.round(row.target_kcal) : kcalFromMacros(carb, protein, fat),
+      protein,
+      carb,
+      fat,
+    };
+  }
+  const m = suggestedMacros(row.target_kcal, row.target_protein);
+  return {
+    goal,
+    goalLabel: GOAL[goal].label,
+    custom: false,
+    kcal: Math.round(row.target_kcal),
+    protein: m.protein,
+    carb: m.carb,
+    fat: m.fat,
   };
 }
 

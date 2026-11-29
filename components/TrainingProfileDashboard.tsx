@@ -1,18 +1,20 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { getTrainingProfile } from '@/lib/core/training-profile';
 import { TRAINING_GOALS } from '@/lib/training-goals';
+import { resolveProfileMacros } from '@/lib/nutrition';
 import type { Memory } from '@/lib/types';
-import Onboarding, { type OnboardingInitial } from './Onboarding';
+import NutritionTargetEditor, { type NutritionProfileSeed } from './NutritionTargetEditor';
 import TrainingProfileForm, { MODEL_IMAGES } from './TrainingProfileForm';
+import GlassSheet, { type SheetOrigin } from './ui/GlassSheet';
 import Icon from './ui/Icon';
 import TickRuler from './ui/TickRuler';
 import Stepper from './ui/Stepper';
 
-type Nutrition = OnboardingInitial & { target_kcal: number; target_protein: number };
+type Nutrition = NutritionProfileSeed & { target_kcal: number; target_protein: number };
 type Row = 'identity' | 'goal' | 'restriction' | null;
 
 const short = (date: string) => `${date.slice(5, 7)}.${date.slice(8)}`;
@@ -73,6 +75,7 @@ export default function TrainingProfileDashboard({ profile, restrictions, nutrit
   const [open, setOpen] = useState<Row>(null);
   const [weighing, setWeighing] = useState(false);
   const [nutritionOpen, setNutritionOpen] = useState(false);
+  const nutritionOrigin = useRef<SheetOrigin | null>(null);
   const [updating, setUpdating] = useState<number>();
   const [restrictionError, setRestrictionError] = useState('');
   const latest = profile.weights[0];
@@ -107,11 +110,18 @@ export default function TrainingProfileDashboard({ profile, restrictions, nutrit
     }
   }
 
+  const resolvedMacros = nutrition ? resolveProfileMacros(nutrition) : null;
   const rows: { key: Exclude<Row, null> | 'prefs' | 'nutrition'; label: string; value: string }[] = [
     { key: 'goal', label: '训练目标', value: profile.goal ? TRAINING_GOALS[profile.goal] : '尚未设置' },
     { key: 'restriction', label: '伤病与限制', value: active.length ? (active.length === 1 ? active[0].content : `${active.length} 项`) : '暂无' },
     { key: 'prefs', label: '动作偏好', value: `常练 ${preferences.liked} · 不喜欢 ${preferences.disliked}` },
-    { key: 'nutrition', label: '营养目标', value: nutrition ? `${nutrition.target_kcal.toLocaleString('en-US')} kcal · 蛋白 ${nutrition.target_protein} g` : '尚未设置' },
+    {
+      key: 'nutrition',
+      label: '营养目标',
+      value: resolvedMacros
+        ? `${resolvedMacros.goalLabel}期${resolvedMacros.custom ? '·自定义' : ''} · ${resolvedMacros.kcal.toLocaleString('zh-CN')} 千卡 · 碳${resolvedMacros.carb} 蛋${resolvedMacros.protein} 脂${resolvedMacros.fat}g`
+        : '尚未设置',
+    },
   ];
 
   return <div className="me">
@@ -167,7 +177,11 @@ export default function TrainingProfileDashboard({ profile, restrictions, nutrit
         </>;
         return <li key={row.key}>
           {row.key === 'prefs' ? <Link className="me-row" href="/me/exercises">{inner}</Link>
-            : row.key === 'nutrition' ? <button type="button" className="me-row" onClick={() => setNutritionOpen(true)}>{inner}</button>
+            : row.key === 'nutrition' ? <button type="button" className="me-row" onClick={(e) => {
+              nutritionOrigin.current = { el: e.currentTarget, rect: e.currentTarget.getBoundingClientRect(), keyboard: e.detail === 0 };
+              history.pushState({ meMacroSheet: '1' }, '');
+              setNutritionOpen(true);
+            }}>{inner}</button>
               : <button type="button" className="me-row" aria-expanded={open === row.key} onClick={() => toggle(row.key as Row)}>{inner}</button>}
           {expandable && <div className="me-expand" data-open={open === row.key || undefined}><div>
             {open === 'goal' && row.key === 'goal' && <TrainingProfileForm mode="goal" today={today} initial={profile} onClose={() => setOpen(null)} />}
@@ -187,9 +201,25 @@ export default function TrainingProfileDashboard({ profile, restrictions, nutrit
       })}
     </ul>
 
-    {nutritionOpen && <Onboarding purpose="nutrition" initial={{
-      ...nutrition, name: profile.name, sex: nutrition?.sex ?? profile.sex ?? undefined,
-      weight_kg: nutrition?.weight_kg ?? latest?.weight,
-    }} onCancel={() => setNutritionOpen(false)} onDone={() => { setNutritionOpen(false); router.refresh(); }} />}
+    {nutritionOpen && (
+      <GlassSheet
+        title="每日碳蛋脂目标"
+        kicker="自动按阶段推算 · 也可手动微调克数"
+        origin={nutritionOrigin}
+        historyKey="meMacroSheet"
+        onClosed={() => setNutritionOpen(false)}
+      >
+        <NutritionTargetEditor
+          initial={nutrition ? { ...nutrition, name: profile.name } : { name: profile.name }}
+          fallbackSex={profile.sex === 'female' ? 'female' : 'male'}
+          fallbackWeight={latest?.weight}
+          onSaved={() => {
+            if (history.state?.meMacroSheet !== undefined) history.replaceState(null, '');
+            setNutritionOpen(false);
+            router.refresh();
+          }}
+        />
+      </GlassSheet>
+    )}
   </div>;
 }

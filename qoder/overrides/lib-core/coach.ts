@@ -10,7 +10,7 @@ import { exportJournal } from '@/lib/export';
 import { FOODS } from '@/lib/foods';
 import { transaction } from '@/lib/ledger';
 import { getAlwaysOnMemories, searchMemories } from '@/lib/memory';
-import { ACTIVITY, GOAL, suggestedMacros, tdee, type ActivityKey, type GoalKey, type Sex } from '@/lib/nutrition';
+import { ACTIVITY, GOAL, resolveProfileMacros, tdee, type ActivityKey, type GoalKey, type Sex } from '@/lib/nutrition';
 import { getProfileRow } from '@/lib/core/meals';
 import { getTrainingProfile } from '@/lib/core/training-profile';
 import { addPlanItem, getPlan, todayStr } from '@/lib/core/workout';
@@ -36,11 +36,11 @@ function readNutritionBudget(expenditure?: number | null) {
   const dailyTdee = expenditure ?? tdee({ sex, age: row.age, height_cm: row.height_cm, weight_kg: row.weight_kg, activity });
   const targetKcal = row.target_kcal || dailyTdee;
   const targetProtein = row.target_protein || Math.round(row.weight_kg * GOAL[goal].protein);
-  const macros = suggestedMacros(targetKcal, targetProtein);
+  const macros = resolveProfileMacros({ ...row, goal, target_kcal: targetKcal, target_protein: targetProtein });
   const totalMacroKcal = Math.max(1, macros.carb * 4 + macros.protein * 4 + macros.fat * 9);
   return {
     dailyExpenditureKcal: dailyTdee,
-    targetKcal,
+    targetKcal: macros.kcal,
     nutritionGoal: GOAL[goal].label,
     targetMacros: { carbs_g: macros.carb, protein_g: macros.protein, fat_g: macros.fat },
     macroRatioPct: {

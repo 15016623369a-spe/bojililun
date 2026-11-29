@@ -268,18 +268,21 @@ export function macroPlan(db: DatabaseSync, wall: WallData, goal: GoalKey): Tool
   const p = wall.profile;
   const today = wall.days.at(-1);
   if (!p || !today) return { facts: { available: false, missing: NEED_PROFILE }, chart: null };
-  const stored = db.prepare('SELECT protein_per_kg FROM profile WHERE id = 1').get() as { protein_per_kg: number } | undefined;
+  const stored = db.prepare('SELECT * FROM profile WHERE id = 1').get() as { protein_per_kg?: number; custom_macros?: number } | undefined;
   const weight = today.bmrWeight ?? p.weight;
-  // 和「我的」同一个 calcTargets；当前目标沿用「我的」里的蛋白系数，换目标时用那个目标的默认系数
+  // 和「我的」同一个 calcTargets；当前目标沿用「我的」里的蛋白系数（或手动自定义克数），换目标时用那个目标的默认系数
   const perKgOf = (g: GoalKey) => (g === p.goal && stored?.protein_per_kg ? stored.protein_per_kg : GOAL[g].protein);
   const plan = (g: GoalKey) => {
     const t = calcTargets({ name: '我', sex: p.sex, age: p.age, height_cm: p.height, weight_kg: weight, activity: p.activity, goal: g, protein_per_kg: perKgOf(g) });
+    if (g === p.goal && stored?.custom_macros) {
+      return { ...t, target_kcal: p.targetKcal, target_protein: p.protein, protein: p.protein, carbs: p.carbs, fat: p.fat };
+    }
     const m = suggestedMacros(t.target_kcal, t.target_protein);
     return { ...t, protein: m.protein, carbs: m.carb, fat: m.fat };
   };
   const t = plan(goal);
   const proteinKcal = t.protein * 4;
-  const fatKcal = Math.round(t.target_kcal * 0.27);
+  const fatKcal = goal === p.goal && stored?.custom_macros ? t.fat * 9 : Math.round(t.target_kcal * 0.27);
   const planned = GOAL[goal].delta;
   const minor = planned < 0 && p.age < 18;
   const floor = Math.min(t.tdee, Math.max(t.bmr, p.sex === 'female' ? 1200 : 1500));

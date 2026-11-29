@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS profile (
   protein_per_kg REAL NOT NULL DEFAULT 1.8,
   target_kcal INTEGER NOT NULL DEFAULT 2000,
   target_protein INTEGER NOT NULL DEFAULT 120,
+  target_carb INTEGER,
+  target_fat INTEGER,
+  custom_macros INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
 );
 
@@ -297,6 +300,9 @@ function ensureColumns(db: DatabaseSync) {
   ensureColumn(db, "plan_item", "supplemental", "INTEGER NOT NULL DEFAULT 0");
   ensureColumn(db, "journal_entry", "merged_session_id", "INTEGER");
   ensureColumn(db, "journal_entry", "payload_json", "TEXT");
+  ensureColumn(db, "profile", "target_carb", "INTEGER");
+  ensureColumn(db, "profile", "target_fat", "INTEGER");
+  ensureColumn(db, "profile", "custom_macros", "INTEGER NOT NULL DEFAULT 0");
 }
 
 /** 同步中文名：只更新和 data/exercise-zh.json 不一致的行 */
