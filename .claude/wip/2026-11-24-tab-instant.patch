@@ -1,0 +1,136 @@
+diff --git a/components/fc/RecordTab.tsx b/components/fc/RecordTab.tsx
+index df6ef09..8ef6d04 100644
+--- a/components/fc/RecordTab.tsx
++++ b/components/fc/RecordTab.tsx
+@@ -29,11 +29,14 @@ export default function RecordTab({
+   active,
+   onAudioRecorded,
+   onTapStart,
++  style,
+ }: {
+   active?: boolean;
+   /** 录完之后拿到音频；没接转写接口时先落成一句提示 */
+   onAudioRecorded?: (blob: Blob, ms: number) => void;
+   onTapStart?: () => void;
++  /** 选中胶囊的弹簧动画（TabBar 传进来，换页时接着弹完） */
++  style?: React.CSSProperties;
+ }) {
+   const router = useRouter();
+   useEffect(() => {
+@@ -333,6 +336,7 @@ export default function RecordTab({
+       <a
+         href="/log"
+         className={`fc-tab fc-rec-tab${active ? ' on' : ''}`}
++        style={style}
+         aria-current={active ? 'page' : undefined}
+         aria-label="记录：轻点进入记录页，按住说话"
+         onPointerDown={onPointerDown}
+diff --git a/components/fc/TabBar.tsx b/components/fc/TabBar.tsx
+index 0438199..362475c 100644
+--- a/components/fc/TabBar.tsx
++++ b/components/fc/TabBar.tsx
+@@ -2,20 +2,42 @@
+ 
+ import Link from 'next/link';
+ import { usePathname, useRouter } from 'next/navigation';
+-import { useEffect } from 'react';
++import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
+ import { BarsIcon, BodyIcon } from './icons';
+ import RecordTab from './RecordTab';
+ 
+ // 顺序：训练（左，今日训练单）· 记录（中，长按就地录音）· 回顾（右）。选中胶囊的弹簧动画见 app/motion.css
+ const LEFT = { href: '/train', label: '训练', key: 'body' as const, Icon: BodyIcon };
+ const RIGHT = { href: '/review', label: '回顾', key: 'review' as const, Icon: BarsIcon };
++const ORDER = [LEFT.href, '/log', RIGHT.href];
++const HREF: Record<TabKey, string> = { body: LEFT.href, log: '/log', review: RIGHT.href };
+ 
+ export type TabKey = 'log' | 'body' | 'review';
+ 
++/**
++ * 选中胶囊的弹簧：手指一碰就开始往新入口弹，不等新页面；新页面挂上来后接着弹完剩下的部分，不重播。
++ * 记在模块里，换页时新的 TabBar 读得到。时长和 motion.css 的 pill-from 一致：跨一格 0.56s、两格 0.62s。
++ */
++let pill: { to: string; from: string; ms: number; at: number } | null = null;
++
++function pillStyle(href: string): CSSProperties | undefined {
++  if (!pill || pill.to !== href) return undefined;
++  const elapsed = performance.now() - pill.at;
++  // 已经弹完：压住 motion.css 换页时的那次重播
++  if (elapsed >= pill.ms) return { animation: 'none' };
++  return {
++    animation: `pill-from ${pill.ms}ms var(--spring-bounce) ${-Math.round(elapsed)}ms both`,
++    '--pill-from': pill.from,
++  } as CSSProperties;
++}
++
+ export default function TabBar({ active }: { active: TabKey }) {
+   const pathname = usePathname() ?? '';
+   const router = useRouter();
++  const [target, setTarget] = useState<string | null>(null);
++  const pushed = useRef<string | null>(null);
+   const on = (href: string) => pathname === href || pathname.startsWith(href + '/');
++  const current = HREF[active];
+ 
+   useEffect(() => {
+     let cancelled = false;
+@@ -48,33 +70,42 @@ export default function TabBar({ active }: { active: TabKey }) {
+     };
+   }, [router]);
+ 
+-  // 选中胶囊只在换到新页面后从上一个位置弹过去（motion.css 的 pill-from）。
+-  // 不在点下时先把胶囊挪到新入口：那样新页面一加载，胶囊会先跳回原位再弹一次。按下的反馈由按压回弹负责。
+-  const leftOn = active === LEFT.key || on(LEFT.href);
+-  const logOn = active === 'log' || on('/log');
+-  const rightOn = active === RIGHT.key || on(RIGHT.href);
++  /** 胶囊从当前入口往 to 弹，立刻开始 */
++  function startPill(to: string) {
++    if (to === current || on(to)) return;
++    const steps = ORDER.indexOf(to) - ORDER.indexOf(current);
++    pill = { to, from: `${-steps * 100}%`, ms: Math.abs(steps) > 1 ? 620 : 560, at: performance.now() };
++    setTarget(to);
++  }
++
++  // 训练、回顾：手指按下就开始弹、开始换页，省掉手指停在屏幕上的那一下。记录要等抬手（长按是录音），在 RecordTab 里处理
++  const press = (href: string) => (event: PointerEvent<HTMLAnchorElement>) => {
++    if (!event.isPrimary || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || on(href)) return;
++    startPill(href);
++    pushed.current = href;
++    router.push(href);
++  };
++  const click = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
++    if (pushed.current === href) { event.preventDefault(); pushed.current = null; return; }
++    startPill(href); // 键盘回车等没有指针按下的情况，照常跳转
++  };
++
++  const shown = target ?? current;
++  const tab = (href: string) => ({ className: `fc-tab${shown === href ? ' on' : ''}`, style: shown === href ? pillStyle(href) : undefined });
+ 
+   return (
+     <nav className="fc-tabs" aria-label="主导航">
+-      <Link
+-        href={LEFT.href}
+-        prefetch={true}
+-        className={`fc-tab${leftOn ? ' on' : ''}`}
+-        aria-current={active === LEFT.key ? 'page' : undefined}
+-      >
++      <Link href={LEFT.href} prefetch={true} {...tab(LEFT.href)} onPointerDown={press(LEFT.href)} onClick={click(LEFT.href)}
++        aria-current={active === LEFT.key ? 'page' : undefined}>
+         <LEFT.Icon />
+         <span>{LEFT.label}</span>
+         <i className="u" />
+       </Link>
+ 
+-      <RecordTab active={logOn} />
++      <RecordTab active={shown === '/log'} style={shown === '/log' ? pillStyle('/log') : undefined} onTapStart={() => startPill('/log')} />
+ 
+-      <Link
+-        href={RIGHT.href}
+-        prefetch={true}
+-        className={`fc-tab${rightOn ? ' on' : ''}`}
+-        aria-current={active === RIGHT.key ? 'page' : undefined}
+-      >
++      <Link href={RIGHT.href} prefetch={true} {...tab(RIGHT.href)} onPointerDown={press(RIGHT.href)} onClick={click(RIGHT.href)}
++        aria-current={active === RIGHT.key ? 'page' : undefined}>
+         <RIGHT.Icon />
+         <span>{RIGHT.label}</span>
+         <i className="u" />

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今日训练 · 时间轴小组件（概念稿 2026-11-26）</title>
+<style>
+  :root {
+    --silver-2: #e2e3df; --ink-0: #151613; --ink-2: #3a3c37; --gray-1: #6b6d67; --gray-2: #8d8f89;
+    --lemon: #f2ed21; --coral: #f06351; --tile-r: 22px;
+    --tile: #e9eae6; --tile-2: #dddeda;
+    --font-num: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'PingFang SC', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #c9cac6; color: var(--ink-0); font-family: var(--font-num); -webkit-font-smoothing: antialiased; }
+  .board { display: flex; gap: 56px; width: max-content; padding: 44px 48px 40px; }
+  figure { margin: 0; }
+  figcaption { margin-top: 18px; font-size: 15px; font-weight: 600; }
+  figcaption small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--gray-1); }
+
+  .phone { position: relative; width: 402px; height: 874px; overflow: hidden; border-radius: 46px; background: var(--silver-2); box-shadow: 0 0 0 9px #151613, 0 40px 60px -30px rgb(0 0 0 / 45%); }
+  .status { display: flex; justify-content: space-between; align-items: center; height: 52px; padding: 14px 34px 0; font-size: 16px; font-weight: 600; }
+  .status i { width: 26px; height: 12px; border-radius: 4px; border: 1.5px solid var(--ink-0); position: relative; opacity: .9; }
+  .status i::after { content: ''; position: absolute; inset: 1.5px 5px 1.5px 1.5px; border-radius: 1.5px; background: var(--ink-0); }
+
+  .head { display: flex; align-items: flex-start; justify-content: space-between; padding: 6px 24px 0; }
+  .head h1 { margin: 0; font-size: 38px; line-height: 1.16; font-weight: 800; letter-spacing: -.02em; }
+  .head p { margin: 4px 0 0; font-size: 14px; color: var(--gray-1); }
+  .head p b { font-weight: 600; color: var(--ink-0); }
+  .done-pill { margin-top: 8px; padding: 8px 16px; border-radius: 999px; background: var(--ink-0); color: #f1f2ee; font-size: 14px; font-weight: 600; }
+
+  /* 时间轴：左边一列点线和序号，右边一张张小组件卡 */
+  .tl { position: relative; list-style: none; margin: 18px 0 0; padding: 0 22px 0 14px; display: grid; gap: 12px; }
+  .tl::before { content: ''; position: absolute; left: 39px; top: 20px; bottom: 14px; width: 3px; background: radial-gradient(circle, #9a9c96 1.25px, transparent 1.6px) 0 0 / 3px 7px repeat-y; }
+  .row { position: relative; display: grid; grid-template-columns: 53px minmax(0, 1fr); align-items: start; }
+  .rail { position: relative; z-index: 1; display: grid; justify-items: center; gap: 5px; padding-top: 14px; }
+  .node { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink-0); color: #f1f2ee; font: 700 13px/1 var(--font-num); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 4px var(--silver-2); }
+  .node.hot { background: var(--lemon); color: var(--ink-0); box-shadow: 0 0 0 4px var(--silver-2), inset 0 0 0 1.5px var(--ink-0); }
+  .at { padding: 3px 0; background: var(--silver-2); font: 600 11.5px/1 var(--font-num); color: var(--gray-1); white-space: nowrap; }
+  .at b { font-weight: 700; color: var(--ink-0); font-size: 12.5px; margin-right: 1px; }
+
+  .cell { position: relative; height: 124px; }
+  .tile { position: absolute; inset: 0; display: flex; gap: 6px; padding: 14px 10px 13px 17px; border-radius: var(--tile-r); overflow: hidden;
+    background: linear-gradient(180deg, var(--tile), var(--tile-2));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), inset 0 0 0 1px rgb(21 22 19 / 5%), 0 12px 24px -16px rgb(0 0 0 / 30%); }
+  .t-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .t-tag { font-size: 12px; font-weight: 600; color: var(--gray-1); letter-spacing: .02em; }
+  .t-name { margin-top: 3px; font-size: 19px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+  .t-num { display: flex; align-items: baseline; gap: 9px; margin-top: 5px; font: 700 25px/1.1 var(--font-num); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .t-num i { margin: 0 3px; font-style: normal; font-weight: 500; font-size: 17px; color: var(--gray-2); }
+  .t-num .wt { color: var(--gray-2); }
+  .t-num .wt em { margin-left: 2px; font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+  .t-num .wt.txt { font-size: 15px; letter-spacing: 0; }
+  .t-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; font-size: 12px; color: var(--gray-1); }
+  .dots { display: flex; gap: 4px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #9c9e98; }
+  .t-art { flex: none; align-self: center; width: 100px; height: 100px; mix-blend-mode: multiply; filter: saturate(.85) contrast(1.04); }
+
+  .add { display: grid; grid-template-columns: 53px 1fr; align-items: center; height: 34px; font-size: 14px; color: var(--gray-1); }
+  .add span { justify-self: center; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px dashed #a3a59f; background: var(--silver-2); color: var(--ink-2); font-size: 18px; line-height: 1; position: relative; z-index: 1; }
+
+  /* 调整顺序：整页进入编辑状态，和 iOS 主屏挪小组件一样 */
+  .edit .tile { box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), inset 0 0 0 1px rgb(21 22 19 / 5%), 0 10px 20px -16px rgb(0 0 0 / 28%); }
+  .edit .row:nth-child(odd) .tile { rotate: -.8deg; }
+  .edit .row:nth-child(even) .tile { rotate: .7deg; }
+  .minus { position: absolute; z-index: 3; left: -9px; top: -9px; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #c3c5bf; box-shadow: 0 2px 6px -2px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 50%); }
+  .minus::after { content: ''; width: 11px; height: 2.2px; border-radius: 2px; background: var(--ink-0); }
+  .slot { position: absolute; inset: 0; border-radius: var(--tile-r); border: 1.5px dashed #a3a59f; background: rgb(21 22 19 / 3%); }
+  .edit .row.drag { z-index: 5; }
+  .edit .row.drag .tile { rotate: -2.2deg; translate: 12px -16px; scale: 1.045;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 0 0 1px rgb(21 22 19 / 6%), 0 34px 44px -22px rgb(0 0 0 / 55%), 0 8px 16px -8px rgb(0 0 0 / 25%); }
+  .touch { position: absolute; z-index: 6; right: 96px; top: 46px; width: 48px; height: 48px; border-radius: 50%; background: rgb(21 22 19 / 16%); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 75%), 0 0 0 9px rgb(21 22 19 / 6%); }
+
+  .dock { position: absolute; left: 24px; right: 24px; bottom: 88px; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 22px 0 26px; border-radius: 30px; background: var(--ink-0); color: #f1f2ee; font-size: 17px; font-weight: 600; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 14px 28px -18px rgb(21 22 19 / 70%); }
+  .dock span { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; letter-spacing: .02em; color: rgb(241 242 238 / 60%); }
+  .dock svg { color: #f1f2ee; }
+  .edit .dock { opacity: .32; }
+  .tabs { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; display: inline-flex; gap: 2px; padding: 5px; border-radius: var(--tile-r); background: var(--ink-0); box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 10px 24px -14px rgb(21 22 19 / 60%); }
+  .tabs b { display: grid; place-items: center; min-width: 80px; height: 44px; border-radius: 17px; color: #d2d4cd; font-size: 14px; font-weight: 400; letter-spacing: .025em; }
+  .tabs b.on { background: linear-gradient(#f1f2ee, #e4e5e0); color: var(--ink-0); font-weight: 650; }
+  .tabs svg { width: 22px; height: 22px; color: var(--coral); }
+  .home { position: absolute; left: 50%; bottom: 7px; translate: -50% 0; width: 134px; height: 5px; border-radius: 3px; background: rgb(21 22 19 / 80%); }
+</style>
+</head>
+<body>
+<div class="board">
+  <figure><div class="phone" id="a"></div><figcaption>今日训练 · 时间轴<small>选好的动作按先后排在时间轴上，每个动作一张小组件卡</small></figcaption></figure>
+  <figure><div class="phone edit" id="b"></div><figcaption>长按卡片拖动换顺序<small>把哑铃上斜卧推从第 3 个拖到第 2 个，序号和开始时间跟着变</small></figcaption></figure>
+</div>
+<script>
+const EX = {
+  bench:   { name: '杠铃卧推',     tag: '胸 · 杠铃', sets: 4, reps: 10, weight: 60,   rest: 90, img: '0025-EIeI8Vf.jpg' },
+  incline: { name: '哑铃上斜卧推', tag: '上胸 · 哑铃', sets: 4, reps: 10, weight: 22.5, rest: 90, img: '0314-ns0SIbU.jpg' },
+  fly:     { name: '器械坐姿飞鸟', tag: '胸 · 器械', sets: 4, reps: 12, weight: 40,   rest: 60, img: '0596-v3xmPAR.jpg' },
+  dip:     { name: '双杠臂屈伸',   tag: '胸 · 自重', sets: 3, reps: 12, weight: 0,    rest: 60, img: '0251-9WTm7dq.jpg' },
+};
+const order = ['bench', 'incline', 'fly', 'dip'];
+const secs = (e) => e.sets * (40 + e.rest);
+const totalSets = order.reduce((a, k) => a + EX[k].sets, 0);
+const totalMin = Math.round(order.reduce((a, k) => a + secs(EX[k]), 0) / 60);
+
+function tile(e) {
+  const wt = e.weight ? `<span class="wt">${e.weight}<em>kg</em></span>` : '<span class="wt txt">自重</span>';
+  return `<div class="tile"><div class="t-main">
+      <span class="t-tag">${e.tag}</span><b class="t-name">${e.name}</b>
+      <div class="t-num"><span>${e.sets}<i>×</i>${e.reps}</span>${wt}</div>
+      <div class="t-foot"><span class="dots">${'<i></i>'.repeat(e.sets)}</span>约 ${Math.round(secs(e) / 60)} 分钟</div>
+    </div><img class="t-art" src="../../../public/exercises/${e.img}" alt=""></div>`;
+}
+
+function phone(el, edit) {
+  let t = 0;
+  const rows = order.map((k, i) => {
+    const e = EX[k];
+    const at = i === 0 ? '开始' : `<b>${Math.round(t / 60)}</b>分`;
+    t += secs(e);
+    const dragging = edit && k === 'incline';
+    return `<li class="row${dragging ? ' drag' : ''}">
+      <div class="rail"><span class="node${dragging ? ' hot' : ''}">${i + 1}</span><span class="at">${at}</span></div>
+      <div class="cell">${dragging ? '<div class="slot"></div>' : ''}${tile(e)}${edit && !dragging ? '<span class="minus"></span>' : ''}${dragging ? '<span class="touch"></span>' : ''}</div>
+    </li>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="status"><span>9:41</span><i></i></div>
+    <header class="head">
+      <div><h1>今日训练</h1><p>${edit ? '松手放到<b> 第 2 个</b>' : `${order.length} 个动作 · ${totalSets} 组 · 约 ${totalMin} 分钟`}</p></div>
+      ${edit ? '<span class="done-pill">完成</span>' : ''}
+    </header>
+    <ol class="tl">${rows}<li class="add"><span>+</span>从动作库添加</li></ol>
+    <div class="dock">开始训练<span>${totalSets} 组<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></div>
+    <nav class="tabs"><b class="on">训练</b><b><svg viewBox="0 0 24 24" fill="none"><rect x="8.2" y="2" width="7.6" height="12.6" rx="3.8" fill="currentColor"/><path d="M5.2 11.2a6.8 6.8 0 0 0 13.6 0M12 18.1v3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></b><b>回顾</b></nav>
+    <span class="home"></span>`;
+}
+phone(document.getElementById('a'), false);
+phone(document.getElementById('b'), true);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitCheck · 轻量手账</title>
+<style>
+:root{--ink:#151613;--paper:#e7e8e4;--soft:#f1f2ee;--mid:#5e6258;--line:#c8cac1;--acid:#f2ed21;--coral:#f06351;--blue:#91bce8;--num:"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#d8dad2;color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+h1,h2,h3,p,figure{margin:0}button{font:inherit;color:inherit} button:focus-visible{outline:2px solid #31587b;outline-offset:3px}
+main{display:grid;grid-template-columns:repeat(3,390px);justify-content:center;gap:24px;padding:28px 16px}
+.screen{position:relative;width:390px;height:808px;overflow:hidden;isolation:isolate;background:var(--paper);padding:0 24px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;height:68px;position:relative;z-index:2}
+.brand{font:760 22px/1 var(--num);letter-spacing:-.075em}.brand svg{vertical-align:-1px;margin-right:5px}
+.back{font-weight:650;display:flex;align-items:center;gap:4px}.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.iconbtn{height:42px;width:42px;border:1px solid #15161318;border-radius:50%;background:#15161308;display:grid;place-items:center;padding:0}.link{display:inline-flex;align-items:center;gap:5px;font-weight:660;font-size:13px}
+.title{font-size:37px;line-height:1.08;font-weight:700;letter-spacing:-.065em}.eyebrow{font-size:12px;font-weight:650;color:var(--mid)}
+.muted{color:var(--mid);font-size:12px}.number{font:730 76px/.94 var(--num);letter-spacing:-.075em;font-variant-numeric:tabular-nums}.number em{font:700 19px/1 var(--num);letter-spacing:0;margin-left:5px;font-style:normal}.number .dim{color:#777c70}
+.button{height:54px;border:0;background:var(--ink);color:#f1f2ee;border-radius:28px;padding:0 19px;display:flex;align-items:center;justify-content:space-between;gap:9px;font-weight:660;width:100%}.button .minor{color:#c7c9be;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px}
+.button.acid{background:var(--acid);color:var(--ink)}.button.acid .minor{color:#454416}
+.tabs{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);width:239px;display:flex;padding:4px;gap:4px;border-radius:28px;background:var(--ink);color:#dedfd7;z-index:3;font-size:13px;text-align:center;box-shadow:0 8px 26px #10120e18}.tabs span{border-radius:24px;flex:1;padding:9px 0}.tabs .on{background:#eef0e9;color:var(--ink);font-weight:650}
+.segment{display:inline-flex;padding:3px;gap:3px;background:#1516130d;border-radius:22px;font-size:12px}.segment span{padding:5px 10px;border-radius:18px;white-space:nowrap}.segment .on{background:var(--ink);color:#f1f2ee;font-weight:600}
+.dots{background:radial-gradient(circle,#9da499a0 .7px,transparent .95px) 0 0/6px 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);min-height:55px}.row-main{flex:1;min-width:0}.row b{font-size:14px}.row small{display:block;font-size:12px;color:var(--mid);margin-top:2px}
+.thumb{width:42px;height:42px;object-fit:cover;border-radius:9px;background:var(--soft)}
+.sheet{position:absolute;inset:auto 0 0;padding:12px 24px 24px;border-radius:28px 28px 0 0;background:linear-gradient(180deg,#eff1eb9c,#eaede6f2 70%);backdrop-filter:blur(16px);border-top:1px solid #ffffffb0;box-shadow:0 -10px 30px #16191410}
+.grab{width:30px;height:3px;border-radius:5px;background:#686d6177;margin:0 auto 14px}.caption-dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:var(--acid);border:1px solid #756e0b;margin-right:6px}
+.plan-headline{display:flex;align-items:end;justify-content:space-between;gap:9px}.plan-headline .title{margin-top:4px}.body-stage{position:absolute;inset:153px 20px 206px;width:350px;height:449px;mask-image:linear-gradient(transparent 0,#000 7%,#000 91%,transparent)}
+.rotate{position:absolute;bottom:190px;left:0;width:100%;display:flex;gap:7px;align-items:center;justify-content:center;font-size:12px;color:var(--mid)}
+.next-plan{position:absolute;inset:auto 23px 79px;padding-top:10px;border-top:1px solid var(--line)}
+.next-plan .lead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;font-size:12px}.next-plan .lead b{font-size:14px}
+.pose{position:absolute;inset:67px 0 auto;width:100%;height:388px;object-fit:cover;object-position:top}.select-sheet{min-height:441px;display:flex;flex-direction:column}.selected-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:3px 0 12px}.pick{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;border:1px solid #15161355}.pick.on{background:var(--acid);border-color:#756e0b}.select-sheet .row{min-height:62px}.select-sheet .button{margin-top:auto}.queue-note{color:var(--mid);font-size:12px;margin:10px 0 16px}
+.train{background:#eeefe9}.train .head{height:64px}.prog{display:flex;gap:4px;margin:0 0 22px}.prog i{height:3px;flex:1;background:#1719151d;border-radius:4px}.prog i:nth-child(1){background:var(--ink)}.prog i:nth-child(2){background:#7b802f}.move{display:flex;align-items:center;gap:12px}.move h2{font-size:26px;letter-spacing:-.055em}
+.train .last{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:18px;padding:10px 0;font-size:12px}.train .last b{font-size:13px}
+.read{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin:25px 0 16px}.read .number{font-size:72px;margin-top:6px}.read .editable{display:inline-flex;align-items:center;gap:3px;color:var(--mid);font-size:12px}.weight-ruler{position:relative;height:56px;border-radius:30px;background:var(--ink);color:var(--soft);overflow:hidden}.weight-ruler:after{content:"";position:absolute;left:50%;top:8px;bottom:6px;width:2px;background:var(--coral)}.weight-ruler:before{content:"";position:absolute;inset:25px 15px 11px;background:repeating-linear-gradient(90deg,#f1f2ee 0 1px,transparent 1px 8px);mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}.weight-ruler p{display:flex;justify-content:space-around;padding:6px 50px;font:600 11px var(--num)}
+.setline{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:19px}.setline div{border-radius:9px;border:1px solid var(--line);padding:8px 9px;font-size:11px}.setline b{display:block;margin-top:3px}.setline .current{background:var(--ink);color:#eef0e8}
+.train-foot{position:absolute;inset:auto 24px 25px}.train-foot .status{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:11px 1px 13px;font-size:12px;color:var(--mid)}.train-foot .status b{color:var(--ink)}.train-foot .end{text-align:center;color:var(--mid);margin-top:12px;font-size:12px}
+.log .title{margin:5px 0 3px}.date-line{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:9px 0 23px}.date-line small{text-align:right}.journal{border-top:1px solid var(--line)}.journal .row{justify-content:flex-start;min-height:60px}.time{font:660 15px var(--num);font-variant-numeric:tabular-nums;width:45px;flex:none}.type-dot{width:7px;height:7px;border-radius:50%;background:var(--ink);flex:none}.type-dot.food{background:var(--coral)}
+.log-sheet{min-height:337px;background:#eef0e9;display:flex;flex-direction:column}.log-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.log-title h2{font-size:24px;letter-spacing:-.05em}.capture{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fafbf5;border:1px solid #15161325;border-radius:13px;padding:12px;margin-top:8px;min-height:74px}.capture p{line-height:1.4;font-weight:620}.capture small{color:var(--mid);font-size:11px;display:block;margin-top:3px}.log-tools{display:flex;gap:16px;margin:13px 0 15px;font-size:12px;color:var(--mid)}.log-tools span{display:flex;align-items:center;gap:4px}.log-tools .ico{width:17px;height:17px}.sheet-foot{margin-top:auto}
+.review-title{margin:8px 0 15px;display:flex;align-items:center;justify-content:space-between;gap:9px}.result p:first-child{font-size:25px;letter-spacing:-.055em;font-weight:710;line-height:1.18}.result .muted{margin-top:6px}.review-chart{margin:17px 0;border-top:1px solid var(--line);padding-top:12px}.review-chart header{display:flex;align-items:end;justify-content:space-between;gap:6px}.review-chart .number{font-size:51px;margin:4px 0 1px}.bars{display:flex;gap:6px;height:100px;margin-top:11px}.bars div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:center;font-size:11px;color:var(--mid)}.bars i{flex:1;position:relative;overflow:hidden;border-radius:8px;background:#1719150c}.bars i::before{content:"";height:var(--h,0%);position:absolute;inset:auto 0 0;background:repeating-linear-gradient(90deg,#62675b 0 1px,#a6aa9f 1px 3px)}.bars .on i::before{background:repeating-linear-gradient(90deg,#4c4a05 0 1px,var(--acid) 1px 3px)}.review .rows{border-top:1px solid var(--line);margin-top:10px}.review .rows .row{min-height:59px}.review .rows .on{background:#f3f4ef;border-radius:10px;padding:0 10px}.day-label{font:700 19px var(--num);letter-spacing:-.04em;width:48px}.trailing{display:flex;align-items:center;gap:4px;font:630 13px var(--num)}
+.me .portrait{display:flex;align-items:center;gap:13px;margin:7px 0 25px}.me .portrait figure{height:68px;width:68px;overflow:hidden;border-radius:15px;flex:none}.me .portrait img{display:block;margin:4px auto 0;width:65px}.me .portrait h2{font-size:27px;letter-spacing:-.05em}.me .portrait p{margin-top:2px}.weight-block{border-top:1px solid var(--line);padding-top:16px}.weight-top{display:flex;align-items:end;justify-content:space-between;gap:10px}.weight-top .number{font-size:69px;margin-top:6px}.delta{display:block;text-align:right;font-weight:650;margin-bottom:5px}.weight-trend{display:flex;align-items:end;gap:9px;height:75px;padding:14px 0 7px}.weight-trend span{height:var(--h);flex:1;border-top:3px solid #767c6c;border-radius:3px;position:relative;background-image:radial-gradient(#92978b .75px,transparent 1px);background-size:5px 5px}.weight-trend span:last-child{border-color:#38618a;background-image:radial-gradient(#4c7caa .9px,transparent 1px)}.range-caption{display:flex;justify-content:space-between;font-size:11px;color:var(--mid)}.me .links{border-top:1px solid var(--line);margin-top:21px}.me .links .row{min-height:54px}.me-foot{position:absolute;bottom:24px;left:24px;right:24px}
+@media(max-width:1200px){main{grid-template-columns:repeat(2,390px)}}@media(max-width:810px){main{grid-template-columns:390px;padding:12px 0}.screen{max-width:100vw}}
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 24 24"><path d="M21 4c-7 0-14 4-17 13L2 20m19-16c-2 8-7 12-15 12m2-5 4 .2m.5-3.7 4-.1"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0m-6 6v4"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><path d="M4 7h4l1.5-2h5L16 7h4v12H4z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M7 6h13M7 12h13M7 18h13M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="m5 16 11-11 3 3L8 19H5z"/></symbol>
+  <symbol id="turn" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6l3 3m0-4v4h-4"/></symbol>
+</svg>
+<main>
+<section class="screen plan" id="01-plan" aria-label="计划首页">
+  <header class="head"><span class="brand"><svg class="ico"><use href="#logo"/></svg>FitCheck</span><button class="iconbtn" aria-label="我的"><svg class="ico"><use href="#user"/></svg></button></header>
+  <div class="plan-headline"><div><p class="eyebrow">11.22 周日</p><h1 class="title">今天练什么</h1></div><span class="link"><svg class="ico"><use href="#list"/></svg>按部位选</span></div>
+  <canvas class="body-stage dots" width="700" height="898" aria-label="点阵人体，点击选择肌群"></canvas>
+  <div class="rotate"><svg class="ico" style="width:15px;height:15px"><use href="#turn"/></svg>拖动旋转，点选肌群</div>
+  <div class="next-plan"><div class="lead"><b>今日训练</b><span class="link">3 个动作，9 组 <svg class="ico" style="width:14px"><use href="#chev"/></svg></span></div><button class="button"><span>开始训练</span><span class="minor">约 25 分钟 <svg class="ico"><use href="#chev"/></svg></span></button></div>
+  <div class="tabs"><span class="on">计划</span><span>记录</span><span>回顾</span></div>
+</section>
+<section class="screen select" id="02-pick" aria-label="肌群选动作">
+  <header class="head"><span class="brand"><svg class="ico"><use href="#logo"/></svg>FitCheck</span><button class="iconbtn" aria-label="返回计划"><svg class="ico"><use href="#close"/></svg></button></header>
+  <img class="pose" src="../../../../public/plan-poses/chest.jpg" alt="胸部石膏姿势">
+  <div class="sheet select-sheet"><div class="grab"></div><p class="eyebrow"><i class="caption-dot"></i>点选肌群</p>
+    <div class="selected-head"><h1 class="title">胸部</h1><div class="segment"><span class="on">常练</span><span>全部 27</span></div></div>
+    <div class="row"><img class="thumb" src="../../../../public/exercises/0025-EIeI8Vf.jpg" alt=""><div class="row-main"><b>杠铃卧推</b><small>上次 60 kg × 8</small></div><span class="pick on" aria-label="已选">✓</span></div>
+    <div class="row"><img class="thumb" src="../../../../public/exercises/0316-B3Rxp6L.jpg" alt=""><div class="row-main"><b>上斜哑铃卧推</b><small>上次 22 kg × 10</small></div><span class="pick on" aria-label="已选">✓</span></div>
+    <div class="row"><img class="thumb" src="../../../../public/exercises/0308-yz9nUhF.jpg" alt=""><div class="row-main"><b>哑铃飞鸟</b><small>上次 12 kg × 12</small></div><span class="pick" aria-label="未选">+</span></div>
+    <p class="queue-note">已选 2 个动作</p>
+    <button class="button"><span>加入今日计划</span><svg class="ico"><use href="#chev"/></svg></button>
+  </div>
+</section>
+<section class="screen train" id="03-train" aria-label="训练记组">
+  <header class="head"><span class="back"><svg class="ico"><use href="#back"/></svg>今日计划</span><span class="muted">训练中 <b style="color:var(--ink)">06:42</b></span></header>
+  <div class="prog" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="move"><img class="thumb" src="../../../../public/exercises/0025-EIeI8Vf.jpg" alt=""><div><p class="eyebrow">第 2 / 3 组</p><h2>杠铃卧推</h2></div></div>
+  <div class="last"><span>上次 <b>60 kg × 8</b></span><span class="muted">本组沿用上一组</span></div>
+  <div class="read"><div><p class="editable">重量 <svg class="ico" style="width:13px;height:13px"><use href="#edit"/></svg></p><p class="number">60<em>kg</em></p></div><div><p class="editable">次数 <svg class="ico" style="width:13px;height:13px"><use href="#edit"/></svg></p><p class="number">8<em>次</em></p></div></div>
+  <div class="weight-ruler"><p><span>55</span><span>60</span><span>65</span></p></div>
+  <div class="setline"><div>第 1 组 ✓<b>60 × 8</b></div><div class="current">第 2 组<b>当前</b></div><div>第 3 组<b>待练</b></div></div>
+  <div class="train-foot"><div class="status"><span>记组后自动休息 <b>01:30</b></span></div><button class="button acid"><span>记下第 2 组</span><span class="minor">60 kg × 8 <svg class="ico"><use href="#chev"/></svg></span></button><p class="end">结束训练</p></div>
+</section>
+<section class="screen log" id="04-log" aria-label="手账快速记录">
+  <header class="head"><span class="brand"><svg class="ico"><use href="#logo"/></svg>FitCheck</span><span class="muted">周日</span></header>
+  <h1 class="title">今天</h1>
+  <div class="date-line"><p class="number">11<span class="dim">.22</span></p><small class="muted">1 次训练<br>1 餐</small></div>
+  <div class="journal">
+    <div class="row"><span class="time">12:24</span><i class="type-dot food"></i><div class="row-main"><b>鸡胸饭</b><small>午餐 · 约 520 kcal</small></div><svg class="ico"><use href="#chev"/></svg></div>
+    <div class="row"><span class="time">16:09</span><i class="type-dot"></i><div class="row-main"><b>杠铃卧推</b><small>3 组 · 1,440 kg</small></div><svg class="ico"><use href="#chev"/></svg></div>
+  </div>
+  <div class="sheet log-sheet"><div class="grab"></div><div class="log-title"><h2>记一条</h2><button class="iconbtn" aria-label="关闭"><svg class="ico"><use href="#close"/></svg></button></div>
+    <div class="capture"><div><p>哑铃弯举 12 公斤，3 组，每组 10 次</p><small>点文字可修改</small></div><svg class="ico"><use href="#edit"/></svg></div>
+    <div class="log-tools"><span><svg class="ico"><use href="#mic"/></svg>说话</span><span><svg class="ico"><use href="#photo"/></svg>拍照</span></div>
+    <div class="sheet-foot"><button class="button"><span>记下训练</span><span class="minor">3 组 <svg class="ico"><use href="#chev"/></svg></span></button></div>
+  </div>
+</section>
+<section class="screen review" id="05-review" aria-label="回顾">
+  <header class="head"><span class="brand"><svg class="ico"><use href="#logo"/></svg>FitCheck</span><button class="iconbtn" aria-label="我的"><svg class="ico"><use href="#user"/></svg></button></header>
+  <div class="review-title"><h1 class="title">回顾</h1><div class="segment"><span>日</span><span class="on">周</span><span>月</span></div></div>
+  <div class="result"><p>这周练了 3 天<br>背部训练量最高</p><p class="muted">11.16 — 11.22</p></div>
+  <section class="review-chart"><header><div><p class="eyebrow">本周训练容量</p><p class="number">8,640<em>kg</em></p></div><span class="link">训练统计 <svg class="ico" style="width:15px"><use href="#chev"/></svg></span></header>
+  <div class="bars" aria-label="本周有三天训练"><div><i style="--h:59%"></i>一</div><div><i></i>二</div><div><i style="--h:84%"></i>三</div><div><i></i>四</div><div><i></i>五</div><div><i></i>六</div><div class="on"><i style="--h:100%"></i>日</div></div></section>
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>本周手账</b><span class="link">月历 <svg class="ico" style="width:15px"><use href="#chev"/></svg></span></div>
+  <div class="rows"><div class="row on"><span class="day-label">11.22</span><div class="row-main"><b>背部训练</b><small>12 组</small></div><span class="trailing">3,560 kg <svg class="ico" style="width:14px"><use href="#chev"/></svg></span></div>
+  <div class="row"><span class="day-label">11.18</span><div class="row-main"><b>腿部训练</b><small>10 组</small></div><span class="trailing">2,980 kg <svg class="ico" style="width:14px"><use href="#chev"/></svg></span></div>
+  <div class="row"><span class="day-label">11.16</span><div class="row-main"><b>背部与手臂</b><small>8 组</small></div><span class="trailing">2,100 kg <svg class="ico" style="width:14px"><use href="#chev"/></svg></span></div></div>
+  <div class="tabs"><span>计划</span><span>记录</span><span class="on">回顾</span></div>
+</section>
+<section class="screen me" id="06-me" aria-label="我的">
+  <header class="head"><span class="back"><svg class="ico"><use href="#back"/></svg>回顾</span><span class="eyebrow">我的</span></header>
+  <div class="portrait"><figure class="dots"><img src="../../../../public/models/sculpture/stats-front.png" alt=""></figure><div class="row-main"><h2>Jace</h2><p class="muted">训练目标 · 提升力量</p></div><button class="iconbtn" aria-label="编辑资料"><svg class="ico"><use href="#edit"/></svg></button></div>
+  <section class="weight-block"><div class="weight-top"><div><p class="eyebrow">最新体重</p><p class="number">69<span class="dim">.4</span><em>kg</em></p></div><small class="muted" style="text-align:right"><b class="delta">近 30 天 −0.6 kg</b>今天 08:12</small></div>
+  <div class="weight-trend" aria-label="近三十天体重趋势"><span style="--h:94%"></span><span style="--h:88%"></span><span style="--h:91%"></span><span style="--h:83%"></span><span style="--h:73%"></span><span style="--h:79%"></span><span style="--h:65%"></span><span style="--h:71%"></span><span style="--h:59%"></span><span style="--h:56%"></span><span style="--h:52%"></span><span style="--h:48%"></span></div>
+  <div class="range-caption"><span>10.24</span><span>11.22</span></div></section>
+  <div class="links"><div class="row"><b class="row-main">训练目标</b><span class="muted">提升力量</span><svg class="ico"><use href="#chev"/></svg></div><div class="row"><b class="row-main">动作偏好</b><span class="muted">6 个常练</span><svg class="ico"><use href="#chev"/></svg></div><div class="row"><b class="row-main">训练限制</b><svg class="ico"><use href="#chev"/></svg></div><div class="row"><b class="row-main">营养目标</b><svg class="ico"><use href="#chev"/></svg></div></div>
+  <div class="me-foot"><button class="button"><span>记体重</span><svg class="ico"><use href="#plus"/></svg></button></div>
+</section>
+</main>
+<script>
+const canvas=document.querySelector("canvas");
+const ctx=canvas.getContext("2d");
+const model=new Image();
+model.onload=()=>{
+  const {width,height}=canvas;
+  const scale=(height*.94)/model.naturalHeight;
+  const w=model.naturalWidth*scale;
+  const h=model.naturalHeight*scale;
+  const x=(width-w)/2;
+  const y=(height-h)/2;
+  ctx.drawImage(model,x,y,w,h);
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  ctx.clearRect(0,0,width,height);
+  ctx.globalAlpha=.28;
+  ctx.filter="grayscale(1) contrast(1.1)";
+  ctx.drawImage(model,x,y,w,h);
+  ctx.filter="none";
+  ctx.globalAlpha=1;
+  for(let row=3;row<height;row+=5.8){
+    for(let col=3;col<width;col+=5.8){
+      const i=(Math.floor(row)*width+Math.floor(col))*4;
+      if(pixels[i+3]<105)continue;
+      const tone=Math.max(0,(251-pixels[i])/160);
+      ctx.fillStyle="rgba(21,22,19,"+Math.min(.92,.2+tone*.65)+")";
+      ctx.beginPath();
+      ctx.arc(col,row,.55+Math.min(1.35,tone)*1.36,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+  canvas.dataset.ready="1";
+};
+model.src="../../../../public/models/sculpture/stats-front.png";
+</script>
+</html>

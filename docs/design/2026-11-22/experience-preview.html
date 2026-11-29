@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitCheck · 三个体验升级</title>
+<style>
+:root{--board:#f2f2ef;--silver:#e2e3df;--ink:#151613;--muted:#555950;--line:#bfc2b9;--yellow:#f2ed21;--blue:#91bce8;--num:"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--board);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif}
+button{font:inherit;color:inherit}
+main{max-width:1250px;margin:auto;padding:36px 34px 30px}
+.board-head{display:flex;align-items:end;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding-bottom:17px;margin-bottom:24px}
+.board-head h1{font-size:33px;letter-spacing:-.045em;margin:0}
+.board-head p,.caption{color:var(--muted);margin:0;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;font-size:16px}
+.label small{font-size:11px;font-weight:500;color:var(--muted)}
+.phone{height:742px;border-radius:30px;overflow:hidden;position:relative;background:var(--silver);border:1px solid #c6c9c0;isolation:isolate}
+.inset{padding:0 21px}
+.navline{min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:600}
+.brand{font:750 19px/1 var(--num);letter-spacing:-.06em}
+.meta{color:var(--muted);font-size:12px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:730;letter-spacing:-.07em;line-height:.94}
+h2,h3,p,figure{margin:0}
+.smallcap{font-size:12px;font-weight:650}
+.foot{position:absolute;inset:auto 20px 24px}
+.cta{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:none;border-radius:28px;padding:0 19px;height:52px;background:var(--ink);color:#f6f6f0;font-size:14px;font-weight:650;cursor:pointer}
+.cta span:last-child{font-size:12px;color:#d3d6cd}
+.caption{padding:12px 1px 0;line-height:1.55}
+.arrow{font-size:18px;font-weight:400}
+.train{background:var(--yellow);border-color:#d4ce20}
+.train .meta{color:#4a4820}
+.train .progress{display:flex;gap:4px;margin:-3px 0 22px}
+.train .progress i{height:3px;flex:1;border-radius:5px;background:#15161328}
+.train .progress i:first-child{background:var(--ink)}
+.move{display:flex;align-items:center;gap:11px}
+.move img{width:48px;height:48px;border-radius:11px;object-fit:cover;background:#f2f2ef}
+.move h3{font-size:21px;letter-spacing:-.06em}
+.last{display:flex;align-items:center;justify-content:space-between;gap:7px;background:#1516130b;border:1px solid #15161326;border-radius:12px;margin:17px 0 23px;padding:11px 12px;font-size:12px}
+.last b{font-size:14px;white-space:nowrap}
+.last small{color:#4a4820;font-size:11px}
+.weight{font-size:89px;margin:5px 0 14px}
+.weight small{font:650 21px/1 var(--num);letter-spacing:0;margin-left:5px}
+.ruler{height:66px;background:var(--ink);color:#f2f3ec;border-radius:38px;position:relative;overflow:hidden;margin-bottom:25px}
+.ruler:before{content:"";position:absolute;inset:29px 16px 13px;background:repeating-linear-gradient(90deg,#e3e3db 0 1px,transparent 1px 8px);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+.ruler .digits{position:absolute;inset:9px 20px auto;display:flex;justify-content:space-around;font:600 11px var(--num)}
+.needle{height:39px;width:2px;position:absolute;top:16px;left:50%;background:#f38878}
+.reps{display:flex;align-items:end;justify-content:space-between;gap:10px}
+.reps .num{font-size:46px;margin-top:5px}
+.reps .num small{font-size:23px;color:#555318}
+.adjust{display:flex;gap:8px}
+.adjust button{width:44px;height:44px;border-radius:50%;border:1px solid #15161332;background:transparent;font-size:23px;line-height:1}
+.adjust button:last-child{background:var(--ink);color:var(--yellow)}
+.sets{display:flex;gap:6px;margin-top:22px}
+.sets span{flex:1;border:1px solid #15161338;border-radius:10px;padding:7px 9px;font-size:11px}
+.sets b{display:block;margin-top:3px}
+.sets span:nth-child(2){background:var(--ink);color:var(--yellow)}
+.train .foot{bottom:20px}
+.quiet{display:block;text-align:center;margin-top:12px;color:#49471e;font-size:11px}
+.avatar,.close{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#1516130c;border:1px solid #15161312;font-size:16px;flex:none}
+.review .navline{border-bottom:1px solid #15161318}
+.review-head{display:flex;justify-content:space-between;align-items:center;margin:15px 0}
+.review-head h2{font-size:32px;letter-spacing:-.06em}
+.segment{display:flex;align-items:center;gap:2px;background:#1516130b;border-radius:30px;padding:3px;color:#45483f;font-size:11px}
+.segment span{min-width:25px;text-align:center;padding:4px;border-radius:24px}
+.segment b{display:block;background:var(--ink);color:white;border-radius:24px;min-width:25px;text-align:center;padding:4px}
+.week-line{font-size:20px;font-weight:720;letter-spacing:-.045em;line-height:1.32;margin:3px 0 5px}
+.volume-row{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-top:19px;padding-top:13px;border-top:1px solid #15161323}
+.volume-row .num{font-size:52px;margin-top:3px}
+.volume-row small{font:650 15px var(--num);letter-spacing:0;margin-left:4px}
+.chart{height:100px;margin-top:11px;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.chart-col{display:grid;grid-template-rows:1fr auto;gap:4px;color:var(--muted);text-align:center;font-size:10px}
+.track{position:relative;border-radius:8px;background:#1516130b;overflow:hidden}
+.fill{position:absolute;bottom:0;width:100%;height:var(--h);background:repeating-linear-gradient(90deg,#565951 0 1px,#aeb1a7 1px 3px)}
+.chart-col.selected .fill{background:repeating-linear-gradient(90deg,#4b4a04 0 1px,var(--yellow) 1px 3px)}
+.chart-col.selected{font-weight:700;color:var(--ink)}
+.day-preview{font-size:12px;margin-top:12px;padding:10px 11px;background:#f3f4ef;border-radius:11px;display:flex;align-items:center;gap:8px}
+.day-preview b{white-space:nowrap}.day-preview span{flex:1}
+.heat{display:flex;align-items:center;min-height:146px;margin-top:15px;padding-top:12px;border-top:1px solid #15161323;position:relative;overflow:hidden}
+.heat figure{width:96px;height:132px;position:relative;overflow:hidden;flex:none;background:radial-gradient(#90958875 .65px,transparent .8px) 0 0/6px 6px}
+.heat img{height:194px;position:absolute;left:50%;top:0;transform:translateX(-50%)}
+.heat .heat-dot{position:absolute;left:34px;top:42px;width:32px;height:31px;filter:blur(7px);background:#5b8ed6a0;border-radius:50%}
+.heat-copy{padding-left:12px}
+.heat-copy h3{font-size:16px;margin-bottom:6px}
+.heat-copy p{font-size:12px;color:var(--muted)}
+.nav-capsule{display:flex;justify-content:space-evenly;align-items:center;padding:4px;gap:4px;background:var(--ink);border-radius:30px;width:218px;margin:auto;color:#e1e3db;font-size:12px}
+.nav-capsule span,.nav-capsule b{flex:1;text-align:center;padding:8px 0}
+.nav-capsule b{background:#eceee8;color:var(--ink);border-radius:25px}
+.plan .navline{position:relative;z-index:3}
+.plan .pose{position:absolute;inset:61px 0 auto;width:100%;display:block}
+.plan .ext-dots{position:absolute;inset:391px 0 0;background:radial-gradient(#a0a39a .7px,transparent .9px) 0 0/6px 6px}
+.drawer{position:absolute;inset:auto 0 0;border-radius:26px 26px 0 0;min-height:394px;display:flex;flex-direction:column;padding:13px 20px 24px;background:linear-gradient(180deg,#edeFEB92,#e6e8e2e8 64%,#e6e8e2);backdrop-filter:blur(17px);border-top:1px solid #fff9;box-shadow:0 -15px 40px #31332b16}
+.grab{height:4px;width:30px;border-radius:5px;background:#686d615f;margin:0 auto 15px}
+.bodytag{display:flex;align-items:center;gap:6px;font-size:11px;color:#46493e}
+.pin{width:7px;height:7px;border:1px solid #646009;border-radius:50%;background:var(--yellow)}
+.drawer h2{font-size:36px;line-height:1.12;letter-spacing:-.065em;margin-top:5px}
+.librow{display:flex;align-items:center;gap:9px;justify-content:space-between;margin:17px 0 9px;border-top:1px solid #15161329;padding-top:11px}
+.librow h3{font-size:14px}.librow .segment span,.librow .segment b{min-width:43px}
+.exercise{display:flex;align-items:center;gap:11px;min-height:51px;border-bottom:1px solid #15161320}
+.exercise img{width:34px;height:34px;object-fit:cover;border-radius:7px;mix-blend-mode:multiply}
+.exercise b{font-size:13px;flex:1}
+.check{display:grid;place-items:center;border-radius:50%;width:27px;height:27px;border:1px solid #15161356;font-size:15px}
+.check.on{background:var(--yellow);border-color:#7e7a08}
+.drawer .cta{margin-top:auto}
+@media(max-width:900px){main{padding:24px 16px}.grid{gap:12px}.inset{padding-inline:14px}.foot{inset-inline:14px}.board-head h1{font-size:26px}.label small{display:none}.drawer{padding-inline:14px}}
+@media(max-width:740px){main{max-width:420px}.grid{grid-template-columns:1fr;gap:26px}.board-head{display:block}.board-head p{margin-top:4px}.phone{height:720px}}
+</style>
+<main>
+<header class="board-head">
+  <h1>FitCheck <span style="font-weight:500">体验升级</span></h1>
+  <p>训练执行 · 每周回顾 · 肌群详情</p>
+</header>
+<div class="grid">
+<section>
+<h2 class="label">练起来更省心 <small>训练中</small></h2>
+<div class="phone train">
+  <div class="inset">
+  <header class="navline"><span>‹　今日计划</span><span>训练中 · <b>06:42</b></span></header>
+  <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="move"><img src="../../../public/exercises/0025-EIeI8Vf.jpg" alt=""><div><h3>杠铃卧推</h3><p class="meta">第 2 / 3 组</p></div></div>
+  <div class="last"><div>上次 <b>60 kg × 8</b></div><small>当前已沿用上一组</small></div>
+  <p class="smallcap">重量</p><p class="num weight">60<small>kg</small></p>
+  <div class="ruler" aria-hidden="true"><div class="digits"><span>55</span><span>60</span><span>65</span></div><i class="needle"></i></div>
+  <div class="reps"><div><p class="smallcap">次数</p><p class="num">8 <small>/ 8</small></p></div><div class="adjust"><button aria-label="减少一次">−</button><button aria-label="增加一次">+</button></div></div>
+  <div class="sets"><span>第 1 组 ✓<b>60 × 8</b></span><span>第 2 组<b>当前</b></span><span>第 3 组<b>—</b></span></div>
+  </div>
+  <div class="foot"><button class="cta"><span>完成第 2 组</span><span>休息 01:30　→</span></button><span class="quiet">结束训练</span></div>
+</div>
+<p class="caption">上次表现放在动作名下方，当前数值沿用上一组。重量和次数仍可随手调整。</p>
+</section>
+
+<section>
+<h2 class="label">一眼看懂这一周 <small>回顾</small></h2>
+<div class="phone review">
+  <div class="inset">
+  <header class="navline"><span class="brand">FitCheck</span><span class="avatar" aria-label="个人资料">◉</span></header>
+  <div class="review-head"><h2>回顾</h2><div class="segment"><span>日</span><b>周</b><span>月</span></div></div>
+  <p class="week-line">这周练了 3 天<br>背部训练量最高</p>
+  <p class="meta">11.16 — 11.22</p>
+  <div class="volume-row"><div><p class="smallcap">本周训练容量</p><p class="num">8,640<small>kg</small></p></div><span class="meta">训练统计 ›</span></div>
+  <div class="chart" aria-label="本周三天训练">
+    <div class="chart-col"><div class="track"><div class="fill" style="--h:59%"></div></div>一</div>
+    <div class="chart-col"><div class="track"></div>二</div>
+    <div class="chart-col"><div class="track"><div class="fill" style="--h:84%"></div></div>三</div>
+    <div class="chart-col"><div class="track"></div>四</div>
+    <div class="chart-col"><div class="track"></div>五</div>
+    <div class="chart-col"><div class="track"></div>六</div>
+    <div class="chart-col selected"><div class="track"><div class="fill" style="--h:100%"></div></div>日</div>
+  </div>
+  <div class="day-preview"><b>11.22</b><span>划船、下拉 · 3,560 kg</span><span class="arrow" style="flex:none">›</span></div>
+  <div class="heat"><figure aria-hidden="true"><img src="../../../public/models/sculpture/stats-back.png" alt=""><i class="heat-dot"></i></figure><div class="heat-copy"><h3>肌群热力图</h3><p>背部 · 3 个训练日</p></div></div>
+  </div>
+  <div class="foot"><div class="nav-capsule"><span>计划</span><span>记录</span><b>回顾</b></div></div>
+</div>
+<p class="caption">先给周结论。点容量柱看当天摘要，点摘要进入当天详情。</p>
+</section>
+
+<section>
+<h2 class="label">点中肌群，直接挑动作 <small>计划详情</small></h2>
+<div class="phone plan">
+  <div class="ext-dots"></div>
+  <img class="pose" src="../../../public/plan-poses/chest.jpg" alt="胸部石膏雕塑">
+  <header class="navline inset"><span class="brand">FitCheck</span><span class="close" aria-label="关闭">×</span></header>
+  <div class="drawer">
+    <div class="grab"></div>
+    <p class="bodytag"><i class="pin"></i>已选部位</p>
+    <h2>胸部</h2>
+    <div class="librow"><h3>选动作</h3><div class="segment"><b>常练</b><span>全部</span></div></div>
+    <div class="exercise"><img src="../../../public/exercises/0025-EIeI8Vf.jpg" alt=""><b>杠铃卧推</b><span class="check on" aria-label="已选">✓</span></div>
+    <div class="exercise"><img src="../../../public/exercises/0316-B3Rxp6L.jpg" alt=""><b>上斜哑铃卧推</b><span class="check" aria-label="未选">+</span></div>
+    <button class="cta"><span>加入今日计划</span><span>已选 1 个　→</span></button>
+  </div>
+</div>
+<p class="caption">镜头落定后，雾银抽屉直接呈现动作。常练和全部在同一处切换，勾选后统一加入。</p>
+</section>
+</div>
+</main>
+</html>

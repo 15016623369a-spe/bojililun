@@ -1,0 +1,150 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "fitcheck-test-3011",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/run-main && FITCHECK_DB_PATH=/Users/jace/Documents/Codex/2026-11-18/github/work/FitCheck/data/fitness.db PORT=3011 INTERNAL_PORT=3012 npm run dev"
+      ],
+      "port": 3011,
+      "url": "https://localhost:3011"
+    },
+    {
+      "name": "merge-before",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/before && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/db/m-before.db ./node_modules/.bin/next dev -p 3051"
+      ],
+      "port": 3051
+    },
+    {
+      "name": "merge-after",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/after && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/db/m-after3.db ./node_modules/.bin/next dev -p 3052"
+      ],
+      "port": 3052
+    },
+    {
+      "name": "review-wall",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/db/review-demo.db ./node_modules/.bin/next dev -p 3061"
+      ],
+      "port": 3061
+    },
+    {
+      "name": "pr-before",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/pr-before && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/db/pr-before.db ./node_modules/.bin/next dev -p 3071"
+      ],
+      "port": 3071
+    },
+    {
+      "name": "perf-prod",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/build-check && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/db/review-demo.db ./node_modules/.bin/next start -p 3081"
+      ],
+      "port": 3081
+    },
+    {
+      "name": "ci-after",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/ci-check && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/db/review-demo.db ./node_modules/.bin/next start -p 3091"
+      ],
+      "port": 3091
+    },
+    {
+      "name": "integ-prod",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/integ && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/db/integ.db ./node_modules/.bin/next start -p 3101"
+      ],
+      "port": 3101
+    },
+    {
+      "name": "perf-main",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/perfmain && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/5379fb51-beb5-46ef-a8f0-b3f80e032581/scratchpad/db/perf.db ./node_modules/.bin/next start -p 3111"
+      ],
+      "port": 3111
+    },
+    {
+      "name": "main-test",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/jace/Documents/Codex/2026-11-18/github/work/FitCheck/.claude/worktrees/main-test && FITCHECK_DB_PATH=/Users/jace/Documents/Codex/2026-11-18/github/work/FitCheck/.claude/worktrees/main-test/data/fitness-test.db ./node_modules/.bin/next dev -p 3123"
+      ],
+      "port": 3123
+    },
+    {
+      "name": "coach-voice",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/jace/Documents/Codex/2026-11-18/github/work/FitCheck/.claude/worktrees/coach-voice && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/12f1c100-e35f-4e75-8f12-2d8e04ee5289/scratchpad/voice/fitness.db ./node_modules/.bin/next dev -p 3124"
+      ],
+      "port": 3124
+    },
+    {
+      "name": "widget-tune",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace--claude-spares-spare-KmDtmJ/2082b257-44c5-4b8d-908b-dd4b12e2a096/scratchpad/db/fitness.db ./node_modules/.bin/next dev -p 3131"
+      ],
+      "port": 3131
+    },
+    {
+      "name": "widget-tiles",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/jace/Documents/Codex/2026-11-18/github/work/FitCheck/.claude/worktrees/widget-tiles && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace--claude-spares-spare-KmDtmJ/2082b257-44c5-4b8d-908b-dd4b12e2a096/scratchpad/db/fitness.db ./node_modules/.bin/next dev -p 3132"
+      ],
+      "port": 3132
+    },
+    {
+      "name": "pr-shot-before",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/2082b257-44c5-4b8d-908b-dd4b12e2a096/scratchpad/pr/before && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/2082b257-44c5-4b8d-908b-dd4b12e2a096/scratchpad/pr/before.db ./node_modules/.bin/next dev -p 3141"
+      ],
+      "port": 3141
+    },
+    {
+      "name": "pr-shot-after",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/2082b257-44c5-4b8d-908b-dd4b12e2a096/scratchpad/pr/after && FITCHECK_DB_PATH=/private/tmp/claude-501/-Users-jace-Documents-Codex-2026-11-18-github-work-FitCheck/2082b257-44c5-4b8d-908b-dd4b12e2a096/scratchpad/pr/after.db ./node_modules/.bin/next dev -p 3142"
+      ],
+      "port": 3142
+    }
+  ]
+}
