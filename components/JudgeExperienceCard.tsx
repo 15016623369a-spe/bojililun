@@ -26,7 +26,7 @@ export default function JudgeExperienceCard() {
       if (mode === 'blank') {
         router.push('/setup');
       } else {
-        setMsg('已载入近 30 天真实感手账演示与今日待练计划');
+        setMsg('已换成 30 天演示数据');
         router.refresh();
       }
     } catch (e) {
@@ -51,42 +51,50 @@ export default function JudgeExperienceCard() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setMsg(`已导出近 30 天手账（.${format}）`);
+      setMsg('已导出近 30 天记录');
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="me-card" aria-label="开场界面与数据管理" style={{ marginTop: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-        <b style={{ fontSize: 15 }}>开场动效与手账导出</b>
-        <span style={{ fontSize: 12, opacity: 0.72 }}>
-          {alias ? `${alias} · ` : ''}{currentMode === 'demo' ? '30 天演示手账' : '自定义手账'}
-        </span>
-      </div>
-      <p style={{ margin: '6px 0 12px', fontSize: 13, opacity: 0.8, lineHeight: 1.5 }}>
-        可随时重播「无限进步」男女双版本开场登录界面，或一键导出最近 30 天完整手账。
-      </p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button type="button" className="ghost-pill" disabled={busy} onClick={() => router.push('/login')}>
-          重看开场登录页
-        </button>
+    <section className="me-group" aria-label="开场与演示">
+      <h2 className="me-group-title">开场与演示<small>{alias ? `${alias} · ` : ''}{currentMode === 'demo' ? '演示数据' : '我的数据'}</small></h2>
+      <ul className="me-rows is-group">
+        <li>
+          <button type="button" className="me-row" disabled={busy} onClick={() => router.push('/login')}>
+            <span className="me-row-label">重看开场动画</span>
+            <span className="me-row-value" />
+            <span className="me-row-chev" aria-hidden="true">›</span>
+          </button>
+        </li>
         {hasBrowserSwitcher && (
           <>
-            <button type="button" className="ghost-pill" disabled={busy} onClick={() => void switchTo('demo')}>
-              {busy ? '处理中…' : '重置为 30 天演示数据'}
-            </button>
-            <button type="button" className="ghost-pill" disabled={busy} onClick={() => void switchTo('blank')}>
-              体验新用户建档
-            </button>
+            <li>
+              <button type="button" className="me-row" disabled={busy} onClick={() => void switchTo('demo')}>
+                <span className="me-row-label">换成 30 天演示数据</span>
+                <span className="me-row-value">{busy ? '处理中…' : ''}</span>
+                <span className="me-row-chev" aria-hidden="true">›</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" className="me-row" disabled={busy} onClick={() => void switchTo('blank')}>
+                <span className="me-row-label">从新用户开始</span>
+                <span className="me-row-value" />
+                <span className="me-row-chev" aria-hidden="true">›</span>
+              </button>
+            </li>
           </>
         )}
-        <button type="button" className="ghost-pill" disabled={busy} onClick={() => void downloadBook('md')}>
-          导出手账 Markdown
-        </button>
-      </div>
-      {msg && <p style={{ margin: '10px 0 0', fontSize: 12, opacity: 0.85 }}>{msg}</p>}
+        <li>
+          <button type="button" className="me-row" disabled={busy} onClick={() => void downloadBook('md')}>
+            <span className="me-row-label">导出近 30 天记录</span>
+            <span className="me-row-value">文本</span>
+            <span className="me-row-chev" aria-hidden="true">›</span>
+          </button>
+        </li>
+      </ul>
+      {msg && <p className="me-group-msg" role="status">{msg}</p>}
     </section>
   );
 }

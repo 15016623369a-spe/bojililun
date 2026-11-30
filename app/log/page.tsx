@@ -48,6 +48,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
     ...day.entries.map((c): DeckItem => {
       if (c.entry_type === 'meal') {
         const totals = calcMealTotals(c.items);
+        const unpriced = c.items.filter((i) => i.kcal === null).length;
         const macros = [
           totals.protein_g !== null ? `蛋白 ${Math.round(totals.protein_g)}g` : '',
           totals.carbs_g !== null ? `碳水 ${Math.round(totals.carbs_g)}g` : '',
@@ -69,7 +70,12 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
               }
             : undefined,
           sub: macros || fallbackSub,
-          pending: Boolean(picks[c.id]),
+          // 有表外的菜（热量留空）也算待补：卡片角上提示，点开「编辑」可填克数或热量
+          pending: Boolean(picks[c.id]) || unpriced > 0,
+          spine: totals.protein_g !== null || totals.carbs_g !== null || totals.fat_g !== null
+            ? { tone: 'macro', parts: [(totals.protein_g ?? 0) * 4, (totals.carbs_g ?? 0) * 4, (totals.fat_g ?? 0) * 9] }
+            : undefined,
+          pendingText: !picks[c.id] && unpriced > 0 ? `${unpriced} 样待补` : undefined,
         };
       }
       if (c.entry_type === 'workout') {
@@ -90,6 +96,8 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
               : undefined,
           sub: [c.exercises.length ? `${c.exercises.length} 个动作` : '', sets.length ? `${sets.length} 组` : '组数待补'].filter(Boolean).join(' · '),
           pending: Boolean(picks[c.id]),
+          // 一组一格，最多排 24 格
+          spine: sets.length ? { tone: 'sets', parts: sets.slice(0, 24).map(() => 1) } : undefined,
         };
       }
       return {

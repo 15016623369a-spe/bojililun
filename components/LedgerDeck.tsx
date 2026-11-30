@@ -8,6 +8,7 @@ import LedgerCards from './fc/LedgerCards';
 import GlassSheet, { type SheetOrigin } from './ui/GlassSheet';
 import { calcMealTotals, formatWorkoutSummary } from '@/lib/calculations';
 import Icon, { type IconName } from './ui/Icon';
+import CountUp from './ui/CountUp';
 
 /** 卡片上要显示的内容由服务端按手账数据算好传进来（时间按 APP_TZ），这里只负责排版和交互。 */
 export type DeckItem = {
@@ -21,6 +22,10 @@ export type DeckItem = {
   metric?: { value: string; unit: string; approx?: boolean };
   sub: string;
   pending: boolean;
+  /** 角标文字；不给时饮食写「可校正」、其他写「待补」 */
+  pendingText?: string;
+  /** 右边的数据脊：训练一组一格；饮食按蛋白、碳水、脂肪的热量占比分三段 */
+  spine?: { tone: 'sets' | 'macro'; parts: number[] };
 };
 
 const KIND: Record<DeckItem['kind'], { label: string; icon: IconName }> = {
@@ -36,31 +41,38 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 const SPRING = 'linear(0, 0.006 1.1%, 0.024 2.2%, 0.094 4.5%, 0.393 11.5%, 0.615 17.4%, 0.77 23.1%, 0.878 29%, 0.947 35.3%, 0.988 42.2%, 1.008 50%, 1.015 59.3%, 1.013 71.3%, 1)';
 const turn = (deg: number) => `perspective(900px) rotateY(${deg}deg)`;
 /** 背面最多列几行，多出来的写「还有 n 样 / 个动作」：饮食一行一样，训练一个动作占两行（名字 + 组次） */
-const BACK_ROWS = { meal: 3, workout: 2 } as const;
+const BACK_ROWS = { meal: 2, workout: 2 } as const;
+
+/** 合计一项：数字、单位，可带前缀（「蛋白」） */
+type FootPart = { pre?: string; v: string; u: string };
 
 /** 卡片背面的几行和底下一行合计（11 月 25 日：点卡片翻到背面看明细） */
-function backOf(item: DeckItem, card: Card | undefined) {
+function backOf(item: DeckItem, card: Card | undefined): { rows: { name: string; value: string }[]; more: string; stack: boolean; max: number; foot: FootPart[] } {
   if (card?.entry_type === 'meal') {
     const totals = calcMealTotals(card.items);
     return {
       rows: card.items.map((i) => ({ name: [i.food_name, i.portion_text].filter(Boolean).join(' '), value: i.kcal === null ? '—' : `≈${fmt(i.kcal)}` })),
       more: '样', stack: false, max: BACK_ROWS.meal,
       foot: [
-        totals.kcal !== null ? `${totals.hasEstimates ? '≈' : ''}${fmt(totals.hasEstimates ? Math.round(totals.kcal / 10) * 10 : totals.kcal)} 千卡` : null,
-        totals.protein_g !== null ? `蛋白 ${fmt(totals.protein_g)}g` : null,
-      ].filter((x): x is string => Boolean(x)),
+        totals.kcal !== null ? { v: `${totals.hasEstimates ? '≈' : ''}${fmt(totals.hasEstimates ? Math.round(totals.kcal / 10) * 10 : totals.kcal)}`, u: '千卡' } : null,
+        totals.protein_g !== null ? { pre: '蛋白', v: fmt(totals.protein_g), u: 'g' } : null,
+      ].filter((x): x is FootPart => Boolean(x)),
     };
   }
   if (card?.entry_type === 'workout') {
     const sets = card.exercises.flatMap((m) => m.sets);
     const volume = sets.reduce((sum, s) => sum + (s.weight_kg ?? 0) * (s.reps ?? 0), 0);
     return {
-      rows: card.exercises.map((m) => ({ name: m.exercise_name, value: m.sets.length ? formatWorkoutSummary(m.sets) : '组数待补' })),
-      more: '个动作', stack: true, max: BACK_ROWS.workout,
-      foot: [sets.length ? `${sets.length} 组` : null, volume ? `${fmt(volume)} kg` : null].filter((x): x is string => Boolean(x)),
+      // 正方形里放不下逐组明细：一行一个动作，右边只写组数；逐组重量次数在「编辑」抽屉里看
+      rows: card.exercises.map((m) => ({ name: m.exercise_name, value: m.sets.length ? `${m.sets.length} 组` : '待补' })),
+      more: '个动作', stack: false, max: BACK_ROWS.workout,
+      foot: [
+        sets.length ? { v: String(sets.length), u: '组' } : null,
+        volume ? { v: fmt(volume), u: 'kg' } : null,
+      ].filter((x): x is FootPart => Boolean(x)),
     };
   }
-  return { rows: [{ name: item.title, value: '' }], more: '', stack: false, max: 1, foot: item.sub ? [item.sub] : [] };
+  return { rows: [{ name: item.title, value: '' }], more: '', stack: false, max: 1, foot: [] };
 }
 
 /**
@@ -83,6 +95,10 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
   const [flipped, setFlipped] = useState<string | null>(() => items.find((item) => selectedCard !== undefined && item.cardId === selectedCard)?.key ?? null);
   const [editing, setEditing] = useState<string | null>(null);
   const turning = useRef(false);
+  // 进页面时已经在的卡；之后才出现的就是刚记下的，弹进来、读数从 0 数上去
+  const initial = useRef<Set<string> | null>(null);
+  if (initial.current === null) initial.current = new Set(items.map((item) => item.key));
+  const isFresh = (key: string) => !initial.current!.has(key);
   const origin = useRef<SheetOrigin | null>(null);
   const pick = editing ? items.find((item) => item.key === editing) : undefined;
   const card = pick?.cardId !== undefined ? cards.find((c) => c.id === pick.cardId) : undefined;
@@ -122,6 +138,24 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
     }).catch(() => { turning.current = false; setFlipped(next); });
   }
 
+  // 按住卡片：朝手指的方向微微倾斜、缩一点；松手弹回（transform 在正反面上，翻面动画转的是卡片本身，互不打架）
+  function press(event: React.PointerEvent<HTMLElement>) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const el = event.currentTarget;
+    const r = el.getBoundingClientRect();
+    const x = (event.clientX - r.left) / r.width - 0.5;
+    const y = (event.clientY - r.top) / r.height - 0.5;
+    el.style.setProperty('--tilt-x', `${(-y * 7).toFixed(2)}deg`);
+    el.style.setProperty('--tilt-y', `${(x * 7).toFixed(2)}deg`);
+    el.dataset.pressed = '';
+  }
+  function release(event: React.PointerEvent<HTMLElement>) {
+    const el = event.currentTarget;
+    delete el.dataset.pressed;
+    el.style.removeProperty('--tilt-x');
+    el.style.removeProperty('--tilt-y');
+  }
+
   function edit(item: DeckItem, el: HTMLElement | null, keyboard: boolean) {
     if (!el || editing) return;
     haptic(8);
@@ -141,21 +175,26 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
         const c = item.cardId !== undefined ? cards.find((x) => x.id === item.cardId) : undefined;
         const back = backOf(item, c);
         const isFlipped = flipped === item.key;
+        const fresh = isFresh(item.key);
         return <article key={item.key} data-key={item.key} className={`deck-card ${KIND_CLASS[item.kind]}`}
-          data-flipped={isFlipped || undefined} data-lifted={editing === item.key || undefined}>
+          data-flipped={isFlipped || undefined} data-lifted={editing === item.key || undefined} data-fresh={fresh || undefined}
+          onPointerDown={press} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}>
+          {item.spine && item.spine.parts.length > 0 && <span className="deck-spine" data-tone={item.spine.tone} aria-hidden="true">
+            {item.spine.parts.map((part, i) => <i key={i} style={{ flexGrow: Math.max(part, 0.0001), '--i': i } as React.CSSProperties} />)}
+          </span>}
           {/* 正面：顶栏类别+时间、标题、核心指标与营养/组数摘要（紧凑无空洞） */}
           {!isFlipped && <button type="button" className="deck-card-body deck-face" aria-expanded={false} onClick={() => flip(item.key)}>
             <span className="deck-kind">
-              <span className="deck-kind-label"><Icon name={KIND[item.kind].icon} size={16} />{KIND[item.kind].label}</span>
+              <span className="deck-kind-label"><i className="deck-dot" aria-hidden="true" />{KIND[item.kind].label}</span>
               {item.pending
-                ? <em className="deck-pending">{item.kind === 'meal' ? '可校正' : '待补'}</em>
+                ? <em className="deck-pending">{item.pendingText ?? (item.kind === 'meal' ? '可校正' : '待补')}</em>
                 : <time className="deck-time">{item.time}</time>}
             </span>
             <strong>{item.title}</strong>
             {item.metric ? (
               <b className="big-num deck-metric">
                 {item.metric.approx && <span className="deck-approx">≈</span>}
-                {item.metric.value}
+                <CountUp value={item.metric.value} run={fresh} />
                 <span className="deck-unit">{item.metric.unit}</span>
               </b>
             ) : (
@@ -167,7 +206,7 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
           {isFlipped && <div className="deck-face deck-back" role="button" tabIndex={0} aria-expanded
             onClick={() => flip(item.key)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(item.key); } }}>
             <div className="deck-back-head">
-              <span className="deck-back-kind">{KIND[item.kind].label} · {item.time}</span>
+              <span className="deck-back-kind"><i className="deck-dot" aria-hidden="true" /><time>{item.time}</time></span>
               {c && <button type="button" className="deck-back-edit"
                 onClick={(e) => { e.stopPropagation(); edit(item, e.currentTarget.closest<HTMLElement>('.deck-card'), e.detail === 0); }}>编辑</button>}
             </div>
@@ -177,8 +216,11 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
                 {back.rows.slice(0, back.max).map((row, i) => <li key={i}><span>{row.name}</span>{row.value && <b>{row.value}</b>}</li>)}
                 {back.rows.length > back.max && <li className="more"><span>还有 {back.rows.length - back.max} {back.more}</span></li>}
               </ul>}
-            {/* 合计的每一项（「≈560 kcal」「蛋白 29 g」）不从中间断行，放不下就整项换到下一行 */}
-            {back.foot.length > 0 && <p className="deck-back-foot">{back.foot.map((part, i) => <span key={i}>{i > 0 && ' · '}<span className="nb">{part}</span></span>)}</p>}
+            {/* 合计：细线下一排粗体数字，单位小一号 */}
+            {back.foot.length > 0 && <p className="deck-back-total">{back.foot.map((part, i) => <span key={i}>
+              {part.pre && <i>{part.pre}</i>}<b>{part.v}</b><small>{part.u}</small>
+            </span>)}</p>}
+            {item.kind !== 'workout' && item.kind !== 'meal' && item.sub && <p className="deck-back-note">{item.sub}</p>}
           </div>}
         </article>;
       })}

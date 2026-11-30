@@ -157,3 +157,17 @@ html:has(.setup) body { background: var(--canvas); }
 .theme-switch-track button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 999px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); transition: color .3s; }
 .theme-switch-track[data-value="light"] button[aria-checked="true"] { color: #f1f2ee; }
 .theme-switch-track[data-value="dark"] button[aria-checked="true"] { color: #151613; }
+
+/* ---------- 11 月 30 日：「开场与演示」「断网使用与备份」改成和上面同一种设置行 ----------
+   原来是一张卡片里堆描边按钮和说明书式的长句；现在每件事一行：左边做什么，右边现在的状态，最右边一个动作。 */
+.me-group { margin: 30px 0 0; }
+.me-group-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 2px; font-size: var(--fs-label); font-weight: 600; letter-spacing: .01em; color: var(--gray-1); }
+.me-group-title small { font-size: var(--fs-label); font-weight: 500; color: var(--gray-2); }
+.me-rows.is-group { margin-top: 8px; }
+.me-rows.is-group .me-row { padding: 16px 0; border: 0; background: none; font: inherit; cursor: pointer; transition: opacity .2s, translate .45s var(--spring-bounce); }
+.me-rows.is-group .me-row:active:not(:disabled) { translate: 3px 0; opacity: .72; transition-duration: .1s; }
+.me-rows.is-group .me-row:disabled { cursor: default; opacity: .5; }
+.me-rows.is-group .me-row-label { font-size: var(--fs-headline); }
+.me-row-chev { flex: none; width: 18px; text-align: center; font-size: 20px; line-height: 1; color: var(--gray-2); }
+.me-row-act { flex: none; padding: 5px 12px; border-radius: 999px; background: rgb(var(--dk-fg-rgb, 21 22 19) / 8%); font-size: var(--fs-label); font-weight: 650; color: var(--ink-0); }
+.me-group-msg { margin: 10px 0 0; font-size: var(--fs-label); color: var(--gray-1); }

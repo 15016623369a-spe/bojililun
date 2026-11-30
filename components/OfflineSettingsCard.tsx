@@ -51,8 +51,8 @@ export default function OfflineSettingsCard() {
       const flushed = await flushOfflineOutbox();
       const res = await syncOfflineBootstrap();
       await refreshStatus();
-      if (res) setMsg(`离线包已更新（${res.exercises} 个动作${flushed > 0 ? `，已同步 ${flushed} 条离线记录` : ''}）`);
-      else setMsg('暂时连不上电脑服务，当前继续使用本地数据');
+      if (res) setMsg(flushed > 0 ? `断网时记的 ${flushed} 条已同步，断网也能用` : '已更新，断网也能用');
+      else setMsg('暂时连不上，先用手机里的数据');
     } catch {
       setMsg('更新失败，请确认连着同一网络后重试');
     } finally {
@@ -74,7 +74,7 @@ export default function OfflineSettingsCard() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setMsg('备份文件已导出，建议存到手机「文件」或 iCloud');
+      setMsg('备份已导出');
     } catch {
       setMsg('导出失败，请重试');
     } finally {
@@ -90,7 +90,7 @@ export default function OfflineSettingsCard() {
       const text = await file.text();
       const res = await importOfflineBackupJson(text);
       await refreshStatus();
-      setMsg(`已恢复本地备份（${res.planCount} 项计划，${res.setsCount} 组记录）`);
+      setMsg(`已恢复：${res.planCount} 项计划、${res.setsCount} 组记录`);
     } catch (e) {
       setMsg((e as Error).message || '恢复失败');
     } finally {
@@ -99,37 +99,50 @@ export default function OfflineSettingsCard() {
     }
   }
 
-  const stateText = !online
-    ? '当前断网 · 手机本地运行中'
+  // 说人话：状态写成用户关心的「能不能断网用」，不写离线包、缓存了多少动作
+  const status = !online
+    ? '现在没网，用的是手机里的数据'
     : swReady && exCount > 0
-      ? `已就绪 · 断网可用（已缓存 ${exCount} 个动作）`
+      ? '已就绪'
       : exCount > 0
-        ? '已存本地数据 · 安装下方信任证书后即可彻底断网打开'
-        : '尚未下载离线包';
+        ? '还差一步'
+        : '还没准备';
 
   return (
-    <section className="me-card" aria-label="手机离线与数据安全" style={{ marginTop: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-        <b style={{ fontSize: 15 }}>手机离线与数据备份</b>
-        <span style={{ fontSize: 12, opacity: 0.72 }}>{pendingCount > 0 ? `${pendingCount} 条待同步` : syncedAt ? '已同步' : '本地'}</span>
-      </div>
-      <p style={{ margin: '6px 0 12px', fontSize: 13, opacity: 0.8, lineHeight: 1.5 }}>{stateText}</p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        <button type="button" className="ghost-pill" disabled={busy || !online} onClick={() => void handleSync()}>
-          {busy ? '处理中…' : '更新离线包'}
-        </button>
-        <button type="button" className="ghost-pill" disabled={busy} onClick={() => void handleExport()}>
-          导出备份文件
-        </button>
-        <button type="button" className="ghost-pill" disabled={busy} onClick={() => fileRef.current?.click()}>
-          从备份恢复
-        </button>
+    <section className="me-group" aria-label="断网使用与备份">
+      <h2 className="me-group-title">断网使用与备份</h2>
+      <ul className="me-rows is-group">
+        <li>
+          <button type="button" className="me-row" disabled={busy || !online} onClick={() => void handleSync()}>
+            <span className="me-row-label">断网使用</span>
+            <span className="me-row-value">{busy ? '更新中…' : pendingCount > 0 ? `${pendingCount} 条等联网同步` : status}</span>
+            <span className="me-row-act">{exCount > 0 ? '更新' : '准备'}</span>
+          </button>
+        </li>
         {!swReady && (
-          <a className="ghost-pill" href="/api/cert">
-            安装手机信任证书
-          </a>
+          <li>
+            <a className="me-row" href="/api/cert">
+              <span className="me-row-label">允许手机断网打开</span>
+              <span className="me-row-value">装一次信任证书</span>
+              <span className="me-row-chev" aria-hidden="true">›</span>
+            </a>
+          </li>
         )}
-      </div>
+        <li>
+          <button type="button" className="me-row" disabled={busy} onClick={() => void handleExport()}>
+            <span className="me-row-label">导出备份</span>
+            <span className="me-row-value">{syncedAt ? '存到「文件」或 iCloud' : ''}</span>
+            <span className="me-row-chev" aria-hidden="true">›</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="me-row" disabled={busy} onClick={() => fileRef.current?.click()}>
+            <span className="me-row-label">从备份恢复</span>
+            <span className="me-row-value" />
+            <span className="me-row-chev" aria-hidden="true">›</span>
+          </button>
+        </li>
+      </ul>
       <input
         ref={fileRef}
         type="file"
@@ -137,7 +150,7 @@ export default function OfflineSettingsCard() {
         style={{ display: 'none' }}
         onChange={(e) => void handleImport(e.target.files?.[0])}
       />
-      {msg && <p style={{ margin: '10px 0 0', fontSize: 12, opacity: 0.85 }}>{msg}</p>}
+      {msg && <p className="me-group-msg" role="status">{msg}</p>}
     </section>
   );
 }
