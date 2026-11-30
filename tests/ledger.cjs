@@ -1,6 +1,8 @@
 const { test } = require('node:test'),
   assert = require('node:assert/strict'),
   { DatabaseSync } = require('node:sqlite');
+delete process.env.AI_API_KEY;
+delete process.env.DEEPSEEK_API_KEY;
 const fs = require('node:fs'),
   path = require('node:path'),
   ts = require('typescript');

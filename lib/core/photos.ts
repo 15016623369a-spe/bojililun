@@ -20,16 +20,16 @@ export type DayPhoto = {
   weight: number | null;
 };
 
-let ready = false;
+const ready = new WeakSet<DatabaseSync>();
 function db(): DatabaseSync {
   const d = getDb();
-  if (!ready) {
+  if (!ready.has(d)) {
     d.exec(`CREATE TABLE IF NOT EXISTS day_photos(
       id INTEGER PRIMARY KEY, user_id TEXT NOT NULL, date TEXT NOT NULL, logged_at TEXT NOT NULL,
       kind TEXT NOT NULL CHECK(kind IN ('body','training')), image TEXT NOT NULL, note TEXT,
       request_key TEXT NOT NULL, UNIQUE(user_id, request_key));
       CREATE INDEX IF NOT EXISTS day_photos_date ON day_photos(user_id, date, logged_at);`);
-    ready = true;
+    ready.add(d);
   }
   return d;
 }

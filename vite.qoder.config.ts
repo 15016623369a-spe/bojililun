@@ -14,6 +14,7 @@ const OVERRIDE_MAP = new Map<string, string>([
   [path.join(ROOT, 'lib/core/coach.ts'), path.join(ROOT, 'qoder/overrides/lib-core/coach.ts')],
   [path.join(ROOT, 'app/api/backdrop/route.ts'), path.join(ROOT, 'qoder/overrides/app-api/backdrop-route.ts')],
   [path.join(ROOT, 'app/api/ledger/photo/[id]/route.ts'), path.join(ROOT, 'qoder/overrides/app-api/ledger-photo-route.ts')],
+  [path.join(ROOT, 'app/api/photos/[id]/route.ts'), path.join(ROOT, 'qoder/overrides/app-api/photos-id-route.ts')],
   [path.join(ROOT, 'components/OfflineRuntime.tsx'), path.join(ROOT, 'qoder/overrides/components/OfflineRuntime.tsx')],
 ]);
 
@@ -80,6 +81,7 @@ export default defineConfig(({ mode }) => ({
       { find: /^@\/lib\/core\/coach$/, replacement: path.join(ROOT, 'qoder/overrides/lib-core/coach.ts') },
       { find: /^@\/app\/api\/backdrop\/route$/, replacement: path.join(ROOT, 'qoder/overrides/app-api/backdrop-route.ts') },
       { find: /^@\/app\/api\/ledger\/photo\/\[id\]\/route$/, replacement: path.join(ROOT, 'qoder/overrides/app-api/ledger-photo-route.ts') },
+      { find: /^@\/app\/api\/photos\/\[id\]\/route$/, replacement: path.join(ROOT, 'qoder/overrides/app-api/photos-id-route.ts') },
       { find: /^@\/components\/OfflineRuntime$/, replacement: path.join(ROOT, 'qoder/overrides/components/OfflineRuntime.tsx') },
       { find: /^@\//, replacement: `${ROOT}/` },
       { find: /^next$/, replacement: path.join(ROOT, 'qoder/src/shims/next-types.ts') },

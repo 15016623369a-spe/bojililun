@@ -497,15 +497,23 @@ html[data-theme="dark"] .deck-card .deck-time { color: rgb(238 239 234 / 48%); }
 
 /* ---------- 每日碳蛋脂进度条与交互调节抽屉 ---------- */
 .macro-bar-card {
-  margin: 13px 0 0; padding: 13px 16px 13px; border-radius: 22px; cursor: pointer;
-  background: var(--dk-card, #efefec); color: var(--ink-0);
-  box-shadow: inset 0 1px 0 rgb(var(--dk-lift-rgb, 255 255 255) / calc(85% * var(--dk-lift-k, 1))), 0 16px 30px -24px rgb(21 22 19 / 45%);
+  --frost: rgb(var(--dk-surface-rgb, 236 237 233) / 62%);
+  margin: 14px 2px 0; padding: 13px 16px 13px; border-radius: var(--tile-r, 22px); cursor: pointer;
+  background:
+    linear-gradient(180deg, rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 46%)) 0, rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 10%)) 46%, transparent 100%),
+    var(--frost);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  color: var(--ink-0);
+  box-shadow: inset 0 1px 0 rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 90%)), inset 0 0 0 .5px rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 70%)), 0 14px 28px -20px rgb(21 22 19 / 32%);
   transition: transform .22s var(--ease-out), opacity .2s ease;
 }
 .macro-bar-card:active { transform: scale(.985); }
 .macro-bar-card:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
 .macro-bar-card.is-lifted { opacity: 0; transition-duration: .12s; }
-html[data-theme="dark"] .macro-bar-card { background: #1d1e21; box-shadow: none; }
+html[data-theme="dark"] .macro-bar-card { --frost: rgb(29 31 35 / 66%); box-shadow: none; }
+.journal-shell[data-backdrop].is-record .macro-bar-card { --frost: rgb(var(--dk-surface-rgb, 240 240 237) / 34%); }
+html[data-theme="dark"] .journal-shell[data-backdrop].is-record .macro-bar-card { --frost: rgb(24 26 29 / 52%); }
 .macro-bar-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .macro-bar-empty strong { display: block; font-size: 14.5px; font-weight: 700; }
 .macro-bar-empty p { margin: 3px 0 0; font-size: 12px; color: rgb(var(--dk-fg-rgb, 21 22 19) / 58%); }

@@ -243,6 +243,20 @@ async function handleOfflineMutation(method: string, url: URL, rawBody?: string)
       await appendOutbox({ method: 'PATCH', url: url.pathname, body });
       return jsonRes({ ok: true, items: snap.plan });
     }
+    if (method === 'PATCH' && typeof body.id === 'number') {
+      const id = body.id;
+      const num = (v: unknown, lo: number, hi: number, cur: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : cur);
+      snap.plan = snap.plan.map((p) => (p.id !== id ? p : {
+        ...p,
+        sets: Math.round(num(body.sets, 1, 20, p.sets)),
+        reps: Math.round(num(body.reps, 1, 100, p.reps)),
+        weight: num(body.weight, 0, 1000, p.weight),
+        done: body.done === undefined ? p.done : body.done ? 1 : 0,
+      }));
+      await writeOfflineSnapshot(snap);
+      await appendOutbox({ method: 'PATCH', url: url.pathname, body });
+      return jsonRes({ ok: true, items: snap.plan });
+    }
     if (method === 'DELETE') {
       const id = Number(url.searchParams.get('id'));
       snap.plan = snap.plan.filter((p) => p.id !== id);
@@ -263,6 +277,10 @@ async function handleOfflineMutation(method: string, url: URL, rawBody?: string)
       return jsonRes({ session: { id: snap.activeSession.id, started_at: snap.activeSession.startedAt, date: snap.activeSession.date } });
     }
     if (method === 'PATCH') {
+      const loggedIds = new Set(snap.currentSets.map((row) => row.plan_item_id));
+      snap.plan = snap.plan
+        .filter((p) => p.done || loggedIds.has(p.id))
+        .map((p) => (loggedIds.has(p.id) ? { ...p, done: 1 } : p));
       snap.activeSession = null;
       snap.currentSets = [];
       await writeOfflineSnapshot(snap);

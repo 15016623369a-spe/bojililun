@@ -12,6 +12,8 @@ import * as logRoute from '@/app/api/log/route';
 import * as mealRoute from '@/app/api/meal/route';
 import * as mealsRoute from '@/app/api/meals/route';
 import * as memoryRoute from '@/app/api/memory/route';
+import * as photosRoute from '@/app/api/photos/route';
+import * as photosIdRoute from '@/app/api/photos/[id]/route';
 import * as planRoute from '@/app/api/plan/route';
 import * as profileRoute from '@/app/api/profile/route';
 import * as recordUndoRoute from '@/app/api/record-undo/route';
@@ -46,6 +48,7 @@ const STATIC_ROUTES: Record<string, RouteMod> = {
   '/api/meal': mealRoute,
   '/api/meals': mealsRoute,
   '/api/memory': memoryRoute,
+  '/api/photos': photosRoute,
   '/api/plan': planRoute,
   '/api/profile': profileRoute,
   '/api/record-undo': recordUndoRoute,
@@ -84,6 +87,10 @@ export function installApiRouter(): void {
     if (p.startsWith('/api/ledger/photo/')) {
       const id = decodeURIComponent(p.slice('/api/ledger/photo/'.length));
       return ledgerPhotoRoute.GET(req, { params: Promise.resolve({ id }) });
+    }
+    if (p.startsWith('/api/photos/')) {
+      const id = decodeURIComponent(p.slice('/api/photos/'.length));
+      return photosIdRoute.GET(req, { params: Promise.resolve({ id }) });
     }
     if (p.startsWith('/api/gif/')) {
       const id = decodeURIComponent(p.slice('/api/gif/'.length));
