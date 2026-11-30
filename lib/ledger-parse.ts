@@ -1,6 +1,6 @@
 import { estimateNutrition } from './ledger-nutrition';
 import { parseSchema, validateParse } from './ledger-contract';
-import foods from '../data/food-reference.json';
+import foodReference from '../data/food-reference.json';
 import dictionary from '../data/exercises-seed.json';
 import { detectIntent } from './intent';
 import { mentionedMuscles } from './journal';
@@ -68,7 +68,54 @@ const unlisted = (name: string): Movement & { exercise_id: null } => ({
   sets: [],
 });
 
-const AMOUNT = /(\d+(?:\.\d+)?|[一二两三四五六七八九十半])\s*(克|g|杯|碗|份|个|根|片|勺)/gi;
+const AMOUNT = /(\d+(?:\.\d+)?|[一二两三四五六七八九十半])\s*(克|g|杯|碗|份|盘|笼|个|只|颗|块|张|根|片|勺)/gi;
+/** 按个数数的量词：食物有「每个多少克」时按个数折算，没有时和「一份」一样 */
+const PIECE_UNIT = /个|只|颗|块|张|根|片/;
+
+/** 本地食物表（data/food-reference.json）：菜品带别名和每个的克数，见 data/dish-families.json */
+type FoodRef = {
+  food_name: string;
+  aliases?: string[];
+  portion_text: string;
+  estimated_grams: number;
+  piece_grams?: number;
+  kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  confidence: string;
+};
+const foods = foodReference as FoodRef[];
+
+/** 食物名到这里就断开：连接词、动词、数字、量词和「的、约」 */
+const FOOD_STOP = /[和跟与及或、还没再又就也然后先是在了着过吃喝加配一二两三四五六七八九十百千半几个只颗块张根片碗份杯盘笼勺克的约点些\d\s]/;
+/** 食物名前常带的时间、餐次说法 */
+const FOOD_LEAD = /^(?:今天|今早|今晚|昨天|昨晚|刚才|刚刚|早上|早晨|上午|中午|下午|晚上|早饭|午饭|晚饭|早餐|午餐|晚餐|夜宵|宵夜|加餐|我)+/;
+
+/**
+ * 食物表里的名字前后还连着别的字（「番茄炒蛋」里的「炒蛋」、「鸡蛋饼」里的「鸡蛋」），
+ * 说的是表外的另一道菜：返回整道菜的名字和位置，不套用表里的营养。
+ */
+function spokenFood(part: string, hit: { start: number; end: number }, from: number, to: number) {
+  let l = hit.start, r = hit.end;
+  while (l > from && HAN.test(part[l - 1]) && !FOOD_STOP.test(part[l - 1])) l--;
+  while (r < to && HAN.test(part[r]) && !FOOD_STOP.test(part[r])) r++;
+  const before = part.slice(l, hit.start).replace(FOOD_LEAD, '');
+  const after = part.slice(hit.end, r);
+  if (!before && !after) return null;
+  return { start: hit.start - before.length, end: r, name: before + part.slice(hit.start, hit.end) + after };
+}
+
+/** 一段话里没认出的菜：去掉时间、动词、份量后剩下的一个中文词（2–10 个字） */
+function leftoverFood(segment: string): string | null {
+  const name = segment
+    .replace(/^.*?(?:吃了|喝了|吃|喝)/, '')
+    .replace(new RegExp(AMOUNT.source, 'gi'), '')
+    .replace(FOOD_LEAD, '')
+    .replace(/^(?:了|点|些|一点|一些)+|(?:了|吧|呢)+$/g, '')
+    .trim();
+  return /^\p{Script=Han}{2,10}$/u.test(name) && !/练|组|次|公斤|体重|称/.test(name) ? name : null;
+}
 
 function explicitScaleWeight(text: string): number | null {
   // Only apply to single-item records and explicit statements about how the weight was measured.
@@ -221,9 +268,29 @@ export async function parseInput(text: string, photo: string | undefined, source
       });
     }
     // 份量跟着食物走：句子先说份量（「200 克米饭」）就归后面的食物，先说食物（「米饭 200 克」）就归前面的食物
-    const foodHits = findNames(part, foods.map((f) => ({ names: [f.food_name], value: f }))).filter(
-      (h, i, all) => all.findIndex((o) => o.value === h.value) === i,
-    );
+    const allHits = findNames(part, foods.map((f) => ({ names: [f.food_name, ...(f.aliases ?? [])], value: f })));
+    // 表里的名字是更长的词的一部分（「番茄炒蛋」里的「炒蛋」）：是表外的菜，记成待补，不套用表里的营养
+    const unknown: { start: number; end: number; name: string }[] = [];
+    const known: typeof allHits = [];
+    allHits.forEach((hit, i) => {
+      const said = spokenFood(part, hit, allHits[i - 1]?.end ?? 0, allHits[i + 1]?.start ?? part.length);
+      if (!said) known.push(hit);
+      else if (!unknown.some((u) => u.name === said.name)) unknown.push(said);
+    });
+    const foodHits = known.filter((h, i, all) => all.findIndex((o) => o.value === h.value) === i);
+    // 用「和、还有、配」连起来的几样里，一个名字都没认出的那段也是一道菜：同样记成待补，不悄悄丢掉
+    if (foodHits.length || unknown.length) {
+      let offset = 0;
+      for (const segment of part.split(/(和|跟|与|及|以及|还有|加上|配|、)/)) {
+        const start = offset;
+        offset += segment.length;
+        const end = offset;
+        if (/^(?:和|跟|与|及|以及|还有|加上|配|、)$/.test(segment)) continue;
+        if ([...foodHits, ...unknown].some((h) => h.start < end && start < h.end)) continue;
+        const name = leftoverFood(segment);
+        if (name && !unknown.some((u) => u.name === name)) unknown.push({ start, end, name });
+      }
+    }
     const amounts = [...part.matchAll(AMOUNT)].filter(
       (a) => !foodHits.some((h) => a.index! < h.end && h.start < a.index! + a[0].length),
     );
@@ -237,7 +304,12 @@ export async function parseInput(text: string, photo: string | undefined, source
           ? amounts.filter((a) => a.index! + a[0].length <= hit.start && adjacent(part.slice(a.index! + a[0].length, hit.start))).at(-1)
           : amounts.find((a) => a.index! >= hit.end && adjacent(part.slice(hit.end, a.index!)));
         const quantity = amount ? (amount[1] === '半' ? 0.5 : number(amount[1])) : 1;
-        const factor = amount && /克|g/i.test(amount[2]) ? quantity / f.estimated_grams : quantity;
+        // 「200 克」按克数；「十个饺子」有每个的克数时按个数折算；其余按份
+        const factor = amount && /克|g/i.test(amount[2])
+          ? quantity / f.estimated_grams
+          : amount && PIECE_UNIT.test(amount[2]) && f.piece_grams
+            ? (quantity * f.piece_grams) / f.estimated_grams
+            : quantity;
         const scaled = (n: number) => Math.round(n * factor * 1000) / 1000;
         return {
           ...f,
@@ -250,15 +322,29 @@ export async function parseInput(text: string, photo: string | undefined, source
           confidence: 'estimated' as const,
         };
       });
-    if (items.length || /吃|喝|加餐/.test(part))
+    // 表外的菜：名字照原话，份量照原话，热量留空待补（不编数字）
+    const pending = unknown.sort((a, b) => a.start - b.start).map((u) => ({
+      food_name: u.name,
+      portion_text: [...part.slice(Math.max(0, u.start - 6), u.end + 6).matchAll(AMOUNT)][0]?.[0].trim() ?? null,
+      estimated_grams: null,
+      kcal: null,
+      protein_g: null,
+      carbs_g: null,
+      fat_g: null,
+      confidence: 'estimated' as const,
+    }));
+    if (items.length || pending.length || /吃|喝|加餐/.test(part)) {
+      const ordered = [
+        ...items.map((i) => ({ at: foodHits.find((h) => h.value.food_name === i.food_name)?.start ?? 0, item: estimateNutrition(i as unknown as Item, false) })),
+        ...pending.map((p, i) => ({ at: unknown[i].start, item: p as unknown as Item })),
+      ].sort((a, b) => a.at - b.at).map((x) => x.item);
       records.push({
         ...base,
         entry_type: 'meal',
-        summary_title: items.map((i) => i.food_name).join('、') || part,
-        items: items.length
-          ? items.map((i) => estimateNutrition(i, false))
-          : [{ food_name: part, confidence: 'estimated' } as Item],
+        summary_title: ordered.map((i) => i.food_name).join('、') || part,
+        items: ordered.length ? ordered : [{ food_name: part, confidence: 'estimated' } as Item],
       });
+    }
   }
   if (!records.length) throw Error('请补充食物名、动作名或体重');
   return { route: 'record', records };

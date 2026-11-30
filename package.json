@@ -18,7 +18,9 @@
     "shot:body": "node scripts/shot-body.mjs",
     "sync:sculpture-anims": "node scripts/sync-sculpture-exercises.mjs",
     "test:ledger": "node --test tests/ledger.cjs",
-    "backfill:exercise-metrics": "node scripts/backfill-exercise-metrics.mjs"
+    "backfill:exercise-metrics": "node scripts/backfill-exercise-metrics.mjs",
+    "food:sync": "node scripts/sync-food-dishes.mjs",
+    "food:import-fndds": "python3 scripts/import-fndds.py"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.94",
