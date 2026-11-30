@@ -150,7 +150,8 @@ const COMPARE = {
   sets: { label: '组数', unit: '组', of: (p: GroupCard['points'][number]) => p.sets },
   volume: { label: '容量', unit: 'kg', of: (p: GroupCard['points'][number]) => p.volume },
   sessions: { label: '次数', unit: '次', of: (p: GroupCard['points'][number]) => p.sessions },
-  seconds: { label: '时长', unit: '分钟', of: (p: GroupCard['points'][number]) => p.seconds / 60 },
+  // 肌群的时长是练这块肌肉的组的力训时间（每组从开始到完成），不是整节训练的时长
+  seconds: { label: '力训', unit: '分钟', of: (p: GroupCard['points'][number]) => p.seconds / 60 },
 } as const;
 
 function Muscles({ period, periodLabel, muscles, groups, variant, selected, onSelect }: Parameters<typeof StatsBoard>[0] & {
@@ -219,7 +220,7 @@ function Muscles({ period, periodLabel, muscles, groups, variant, selected, onSe
           <span className="meter-ticks" aria-hidden="true">{Array.from({ length: 48 }, (_, i) => <i key={i} data-on={i < Math.round(share * 48) || undefined} />)}</span>
           <b>{Math.round(share * 100)}%</b>
         </div>
-        <p className="muscle-panel-sub">{row.sets} 组 · {row.sessions} 次训练 · {minutesOf(row.seconds)} 分钟</p>
+        <p className="muscle-panel-sub">{row.sets} 组 · {row.sessions} 次训练 · 力训 {minutesOf(row.seconds)} 分钟</p>
       </div> : <div className="muscle-panel-body"><div className="muscle-panel-head"><h2>还没有训练</h2></div>
         <p className="muscle-panel-sub">{periodLabel}没有记到具体肌群的负重组。</p></div>)
         : <div className="muscle-compare">

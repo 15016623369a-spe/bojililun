@@ -14,6 +14,15 @@ export const short = (date: string) => `${Number(date.slice(5, 7))}.${Number(dat
 export const fmt = (v: number, dec = 0) => v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 export const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 export const avg = (a: number[]) => (a.length ? sum(a) / a.length : 0);
+/**
+ * 运动消耗的日均：按「用过 App 的日子」平均——那天记了饮食、练了或称了体重；那天没练就算 0。
+ * 还没开始用、或整天什么都没记的日子不算进去，免得刚开始用时被一周的空白摊薄。
+ * 摄入的日均另按「记了饮食的日子」算：没记饮食不等于没吃。
+ */
+export const burnPerDay = (days: { kcal: number | null; trained: boolean; burn: number; weight: number | null }[]) => {
+  const active = days.filter((d) => d.kcal !== null || d.trained || d.burn > 0 || d.weight !== null);
+  return active.length ? sum(active.map((d) => d.burn)) / active.length : 0;
+};
 export const present = <T,>(a: (T | null | undefined)[]) => a.filter((x): x is T => x !== null && x !== undefined);
 
 export function haptic(ms = 6) {

@@ -11,7 +11,7 @@ import Icon from '../ui/Icon';
 import GlassSheet from '../ui/GlassSheet';
 import { CountUp, MiniBodies, PickPlot, Seg, Xl } from './charts';
 import { SHEETS, SHEET_TITLE, type SheetId } from './sheets';
-import { RANGES, avg, fmt, haptic, present, short, sum, weekday } from './wall-utils';
+import { RANGES, avg, burnPerDay, fmt, haptic, present, short, sum, weekday } from './wall-utils';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -101,7 +101,7 @@ export default function ReviewWall({ hero: initialHero, data, variant }: { hero:
     <div className="rw-grid">
       <WeightTile days={days} {...tile('weight')} />
       <div className="rw-tile" {...tile('macro', true)}>
-        <TileHead title="三大营养完成度" />
+        <TileHead title="三大营养" />
         {!p ? <Setup text="在「我的」里设置营养目标" /> : !fed ? <Setup text="近 7 天还没记饮食" /> : <>
           <div className="rw-tile-b"><div className="rw-macro">
             <Rings rates={[(fed.carbs ?? 0) / p.carbs, (fed.protein ?? 0) / p.protein, (fed.fat ?? 0) / p.fat]} />
@@ -294,7 +294,7 @@ function FoodTile({ data, period, ...tile }: { data: WallData; period: WallHero[
   const word = period === 'day' ? '今天' : period === 'week' ? '本周' : '本月';
   const kcal = logged.length ? avg(logged.map((d) => d.kcal!)) : 0;
   const protein = logged.length ? avg(logged.map((d) => d.protein ?? 0)) : 0;
-  const burn = span.length ? sum(span.map((d) => d.burn)) / (period === 'day' ? 1 : span.length) : 0;
+  const burn = period === 'day' ? sum(span.map((d) => d.burn)) : burnPerDay(span);
   const meter = (label: string, value: number, target: number | null, unit: string) => (
     <div className="rw-food-row">
       <span>{label}</span>
@@ -319,14 +319,15 @@ function FoodTile({ data, period, ...tile }: { data: WallData; period: WallHero[
 
 function EnergyTile({ week, ...tile }: { week: WallData['days'] } & TileProps) {
   const logged = present(week.map((d) => d.kcal));
-  const burn = sum(week.map((d) => d.burn));
+  // 两个都是每天：摄入按记了饮食的日子平均，运动消耗按用过 App 的日子平均（见 burnPerDay）
+  const burn = Math.round(burnPerDay(week));
   const max = Math.max(1, ...logged) * 1.05;
   return <div className="rw-tile rw-wide" {...tile}>
     <TileHead title="能量收支" />
     <div className="rw-tile-b rw-energy">
       <div className="rw-e-reads">
-        <div><span className="rw-num">{logged.length ? fmt(Math.round(avg(logged))) : '—'}<small>kcal</small></span><p>近 7 天日均摄入</p></div>
-        <div><span className="rw-num coral">{fmt(burn)}<small>kcal</small></span><p>运动消耗 · 估算</p></div>
+        <div><span className="rw-num">{logged.length ? fmt(Math.round(avg(logged))) : '—'}<small>kcal</small></span><p>日均摄入{logged.length ? ` · 记了 ${logged.length} 天` : ''}</p></div>
+        <div><span className="rw-num coral">{fmt(burn)}<small>kcal</small></span><p>日均运动消耗 · 估算</p></div>
       </div>
       <div className="rw-emini" aria-hidden="true">
         {week.map((d, i) => <div key={d.date} className={i === week.length - 1 ? 'today' : undefined}>
