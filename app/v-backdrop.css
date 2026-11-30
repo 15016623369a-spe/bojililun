@@ -113,3 +113,51 @@ html[data-theme="dark"] .bp-tile { color: #eeefea; box-shadow: inset 0 1px 0 rgb
 html[data-theme="dark"] .bp-tile.review { background: rgb(28 30 33 / calc(.84 - .6 * var(--glass))); }
 html[data-theme="dark"] .bp-tile.record { background: linear-gradient(180deg, rgb(30 32 35 / 55%), rgb(16 17 19 / 86%)); }
 html[data-theme="dark"] .backdrop-slider input[type="range"]::-webkit-slider-thumb { background: #ecebe6; }
+
+/* ---------- 回顾、记录页右上角的「背景」抽屉（11 月 30 日） ----------
+   和导出抽屉同一种毛玻璃；一排圆角小样，点一下就铺上，选中的描一圈墨线。 */
+.bq-mask { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; background: rgb(var(--dk-fg-rgb, 21 22 19) / 18%); animation: bq-fade .25s ease-out; }
+.bq-mask[data-closing] { background: transparent; transition: background-color .26s ease-in; }
+@keyframes bq-fade { from { background: transparent; } }
+.bq-sheet {
+  width: min(100%, 520px); padding: 10px 0 calc(22px + env(safe-area-inset-bottom));
+  border-radius: 30px 30px 0 0;
+  background: linear-gradient(180deg, rgb(var(--dk-surface-rgb, 244 245 241) / 74%), rgb(var(--dk-surface-rgb, 232 233 229) / 84%));
+  -webkit-backdrop-filter: blur(26px) saturate(1.3); backdrop-filter: blur(26px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgb(var(--dk-lift-rgb, 255 255 255) / calc(90% * var(--dk-lift-k, 1))), 0 -20px 50px -30px rgb(21 22 19 / 60%);
+  animation: bq-up .46s var(--spring-bounce, var(--ease-out));
+}
+.bq-mask[data-closing] .bq-sheet { translate: 0 100%; transition: translate .26s cubic-bezier(.4, 0, 1, 1); }
+@keyframes bq-up { from { translate: 0 100%; } }
+.bq-grab { display: block; padding-bottom: 8px; }
+.bq-grab i { display: block; width: 38px; height: 4px; margin: 0 auto; border-radius: 2px; background: rgb(var(--dk-fg-rgb, 21 22 19) / 18%); }
+.bq-head { display: flex; align-items: center; justify-content: space-between; padding: 0 22px; }
+.bq-head h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.bq-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgb(var(--dk-fg-rgb, 21 22 19) / 7%); color: var(--ink-0); }
+
+.bq-options { display: flex; gap: 12px; margin-top: 18px; padding: 4px 22px 6px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 22px; scrollbar-width: none; }
+.bq-options::-webkit-scrollbar { display: none; }
+.bq-opt { flex: none; display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--gray-1); scroll-snap-align: start; transition: scale .4s var(--spring-bounce, ease); }
+.bq-opt:active { scale: .94; }
+.bq-opt:disabled { cursor: default; }
+.bq-opt small { font-size: 12px; font-weight: 600; }
+.bq-opt[aria-checked="true"] small { color: var(--ink-0); }
+.bq-swatch {
+  position: relative; display: grid; place-items: center; width: 64px; height: 104px; border-radius: 16px;
+  background-size: cover; background-position: center; color: var(--gray-1);
+  box-shadow: inset 0 0 0 .5px rgb(21 22 19 / 14%), 0 8px 18px -14px rgb(21 22 19 / 60%);
+  transition: box-shadow .25s;
+}
+.bq-opt[aria-checked="true"] .bq-swatch { box-shadow: 0 0 0 2px var(--dk-surface, #eceeea), 0 0 0 3.5px var(--ink-0), 0 8px 18px -14px rgb(21 22 19 / 60%); }
+.bq-opt.is-album .bq-swatch { background-color: rgb(var(--dk-fg-rgb, 21 22 19) / 6%); box-shadow: inset 0 0 0 1.5px rgb(var(--dk-fg-rgb, 21 22 19) / 14%); }
+.bq-opt.is-album[aria-checked="true"] .bq-swatch { box-shadow: 0 0 0 2px var(--dk-surface, #eceeea), 0 0 0 3.5px var(--ink-0); }
+.bq-spin { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 55%); border-top-color: var(--ink-0); animation: bq-spin .8s linear infinite; }
+@keyframes bq-spin { to { rotate: 1turn; } }
+
+.bq-sheet .backdrop-slider { margin: 20px 22px 0; }
+.bq-error { margin: 12px 22px 0; font-size: 12.5px; color: var(--coral, #F06351); }
+@media (prefers-reduced-motion: reduce) { .bq-mask, .bq-sheet { animation: none; } .bq-mask[data-closing] .bq-sheet { transition: none; } }
+
+html[data-theme="dark"] .bq-swatch { box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 14%), 0 8px 18px -14px rgb(0 0 0 / 80%); }
+html[data-theme="dark"] .bq-opt[aria-checked="true"] .bq-swatch,
+html[data-theme="dark"] .bq-opt.is-album[aria-checked="true"] .bq-swatch { box-shadow: 0 0 0 2px #1c1e21, 0 0 0 3.5px #f1f2ee; }

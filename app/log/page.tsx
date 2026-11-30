@@ -16,7 +16,7 @@ import { calcMealTotals } from '@/lib/calculations';
 import type { Card } from '@/lib/export';
 import { todayStr } from '@/lib/log';
 import { validDate } from '@/lib/period';
-import { readBackdrop } from '@/lib/core/backdrop';
+import { readBackdrop, readBackdropSettings } from '@/lib/core/backdrop';
 import { cardExerciseBurn } from '@/lib/exercise-burn';
 import { exerciseBurnWeight } from '@/lib/review-wall';
 import { daySessions } from '@/lib/core/workout';
@@ -150,11 +150,12 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const nutritionProfile = getProfileRow();
   const trainProfile = getTrainingProfile();
   const backdrop = await readBackdrop();
+  const backdropSettings = await readBackdropSettings();
 
   return (
     <JournalShell active="record" title={past ? '当天记录' : '今天'} today={now} className={`is-record is-ledger${past ? ' is-past' : ''}`} hideNav={!past} backdrop={backdrop}
       back={past ? { href: `/history/calendar?date=${past}`, label: '月历' } : undefined}
-      headerAction={past ? <div className="journal-head-actions"><span className="journal-head-label">记录</span></div> : <RecordHeadButtons />}
+      headerAction={past ? <div className="journal-head-actions"><span className="journal-head-label">记录</span></div> : <RecordHeadButtons backdrop={backdropSettings} />}
       hero={past ? <BigDate date={today} note={[meals ? `${meals} 餐` : '', workouts ? `${workouts} 次训练` : '', photos.length ? `${photos.length} 张照片` : ''].filter(Boolean).join(' · ') || '没有记录'}>
         {kcal > 0 && <small className="hero-kcal"><b>{Math.round(kcal).toLocaleString('zh-CN')}</b> 千卡摄入</small>}
       </BigDate> : <div className="record-hero">

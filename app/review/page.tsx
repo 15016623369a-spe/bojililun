@@ -10,7 +10,8 @@ import { localDay } from '@/lib/ledger';
 import { periodRange } from '@/lib/period';
 import { getBodyModelSettings } from '@/lib/core/body-model';
 import { buildReviewWall } from '@/lib/review-wall';
-import { readBackdrop } from '@/lib/core/backdrop';
+import { readBackdrop, readBackdropSettings } from '@/lib/core/backdrop';
+import BackdropQuick from '@/components/BackdropQuick';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,10 +39,12 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const { wall, hero } = buildReviewWall(getDb(), today, period);
   const variant = (await getBodyModelSettings()).model;
   const backdrop = await readBackdrop();
+  const backdropSettings = await readBackdropSettings();
 
   return (
     <JournalShell active="review" title="回顾" today={today} className="is-review is-ledger-review" backdrop={backdrop}
       headerAction={<div className="head-actions">
+        <BackdropQuick className="head-icon" url={backdropSettings.url} glass={backdropSettings.glass} />
         <ReviewExport key={range.start} today={today} start={range.start} />
         <Link href="/me" prefetch={true} className="head-avatar" aria-label="我的个人资料"><Icon name="user" size={19} /></Link>
       </div>}

@@ -6,7 +6,7 @@ import { GLASS_COOKIE } from '@/lib/backdrop-preference';
 const haptic = (ms = 6) => { try { navigator.vibrate?.(ms); } catch { /* iOS 网页无振动 */ } };
 
 /** 相册里的图先在本机缩到长边 1600、转 JPEG，再上传，背景图一般只有两三百 KB */
-function shrink(file: File): Promise<string> {
+export function shrinkBackdrop(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const src = URL.createObjectURL(file);
     const img = new Image();
@@ -40,7 +40,7 @@ export default function BackdropSettings({ initialUrl, initialGlass }: { initial
     setBusy(true);
     setError('');
     try {
-      const image = await shrink(file);
+      const image = await shrinkBackdrop(file);
       const res = await fetch('/api/backdrop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || '上传没成功，再试一次');
