@@ -107,8 +107,6 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
           sub: [sets.length ? `${sets.length} 组` : '组数待补', burn > 0 ? `约 ${burn} 千卡` : ''].filter(Boolean).join(' · '),
           pending: Boolean(picks[c.id]),
           glow: { volume: level(volume, 2500), burn: level(burn, 150) },
-          // 一组一格，最多排 24 格
-          spine: sets.length ? { tone: 'sets', parts: sets.slice(0, 24).map(() => 1) } : undefined,
         };
       }
       return {

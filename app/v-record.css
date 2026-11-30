@@ -744,8 +744,8 @@ html[data-theme="dark"] .deck-spine[data-tone="macro"] i:nth-child(2) { backgrou
   --gv: 0; --gb: 0;
   background:
     linear-gradient(180deg, rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 46%)) 0, rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 8%)) 50%, transparent 100%),
-    radial-gradient(140% 105% at 0% 100%, hsl(48 50% 66% / calc(.26 + .40 * var(--gv))) 0, hsl(48 50% 66% / 0) 74%),
-    radial-gradient(115% 95% at 100% 0%, hsl(18 54% 73% / calc(.16 + .38 * var(--gb))) 0, hsl(18 54% 73% / 0) 72%),
+    radial-gradient(150% 115% at 0% 100%, hsl(46 52% 64% / calc(.08 + .82 * var(--gv))) 0, hsl(46 52% 64% / 0) 76%),
+    radial-gradient(125% 105% at 100% 0%, hsl(17 56% 71% / calc(.04 + .74 * var(--gb))) 0, hsl(17 56% 71% / 0) 74%),
     var(--frost);
 }
 /* 底色已经说明是训练：数据脊和方点收成墨色淡线，不再和底色抢 */
@@ -760,8 +760,8 @@ html[data-theme="dark"] .is-record .deck-grid .deck-card:not(.empty) { --frost: 
 html[data-theme="dark"] .is-record .deck-grid .deck-card.training:not(.empty) {
   background:
     linear-gradient(180deg, rgb(255 255 255 / 7%) 0, transparent 50%),
-    radial-gradient(135% 100% at 0% 100%, hsl(50 32% 44% / calc(.20 + .40 * var(--gv))) 0, hsl(50 32% 44% / 0) 72%),
-    radial-gradient(110% 90% at 100% 0%, hsl(16 36% 48% / calc(.12 + .36 * var(--gb))) 0, hsl(16 36% 48% / 0) 70%),
+    radial-gradient(150% 115% at 0% 100%, hsl(48 34% 44% / calc(.08 + .74 * var(--gv))) 0, hsl(48 34% 44% / 0) 76%),
+    radial-gradient(125% 105% at 100% 0%, hsl(16 38% 48% / calc(.05 + .66 * var(--gb))) 0, hsl(16 38% 48% / 0) 74%),
     var(--frost);
 }
 html[data-theme="dark"] .deck-spine[data-tone="macro"] i:nth-child(1) { background: rgb(238 239 234 / 70%); }
@@ -770,3 +770,7 @@ html[data-theme="dark"] .deck-spine[data-tone="macro"] i:nth-child(3) { backgrou
 /* 自定义背景：玻璃更通透，背景图透得出来 */
 .journal-shell[data-backdrop].is-record .deck-grid .deck-card:not(.empty) { --frost: rgb(var(--dk-surface-rgb, 240 240 237) / 34%); }
 html[data-theme="dark"] .journal-shell[data-backdrop].is-record .deck-grid .deck-card:not(.empty) { --frost: rgb(24 26 29 / 52%); }
+
+/* 训练卡不放数据脊（底色已经说明强度）：文字区回到两边等宽的边距 */
+.is-record .deck-grid .deck-card.training:not(.empty) .deck-card-body { padding-right: 16px; }
+.is-record .deck-grid .deck-card.training .deck-kind { margin-right: 0; }
