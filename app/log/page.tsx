@@ -17,6 +17,9 @@ import type { Card } from '@/lib/export';
 import { todayStr } from '@/lib/log';
 import { validDate } from '@/lib/period';
 import { readBackdrop } from '@/lib/core/backdrop';
+import { cardExerciseBurn } from '@/lib/exercise-burn';
+import { exerciseBurnWeight } from '@/lib/review-wall';
+import { daySessions } from '@/lib/core/workout';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,6 +46,12 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const day = exportJournal(db, 'local', today, today).days[0];
   const selectedCard = day.entries.find(card => String(card.id) === sp.card)?.id;
   const picks = Object.fromEntries(day.entries.map((c) => [c.id, readCardPick(db, 'local', c.id)]));
+
+  // 训练卡的底色：容量和运动消耗越多，柠檬黄（容量）和杏色（消耗）两团光越浓；口径和回顾一致。
+  // 用饱和曲线（到半程参考值时为 0.5），一次练得多的和少的颜色只差一点，不会花
+  const sessionsToday = daySessions(today).filter((d) => d.sets.length > 0).map((d) => d.session);
+  const burnWeight = exerciseBurnWeight();
+  const level = (value: number, half: number) => (value > 0 ? value / (value + half) : 0);
 
   const items: DeckItem[] = [
     ...day.entries.map((c): DeckItem => {
@@ -82,6 +91,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
         const sets = c.exercises.flatMap((m) => m.sets);
         const volume = sets.reduce((sum, s) => sum + (s.weight_kg ?? 0) * (s.reps ?? 0), 0);
         const moveNames = c.exercises.map((m) => m.exercise_name).join(' · ');
+        const burn = sets.length ? cardExerciseBurn(c, sessionsToday, burnWeight) : 0;
         return {
           key: `card-${c.id}`,
           cardId: c.id,
@@ -94,8 +104,9 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
             : sets.length > 0
               ? { value: String(sets.length), unit: '组' }
               : undefined,
-          sub: [c.exercises.length ? `${c.exercises.length} 个动作` : '', sets.length ? `${sets.length} 组` : '组数待补'].filter(Boolean).join(' · '),
+          sub: [sets.length ? `${sets.length} 组` : '组数待补', burn > 0 ? `约 ${burn} 千卡` : ''].filter(Boolean).join(' · '),
           pending: Boolean(picks[c.id]),
+          glow: { volume: level(volume, 2500), burn: level(burn, 150) },
           // 一组一格，最多排 24 格
           spine: sets.length ? { tone: 'sets', parts: sets.slice(0, 24).map(() => 1) } : undefined,
         };

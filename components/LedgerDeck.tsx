@@ -26,6 +26,8 @@ export type DeckItem = {
   pendingText?: string;
   /** 右边的数据脊：训练一组一格；饮食按蛋白、碳水、脂肪的热量占比分三段 */
   spine?: { tone: 'sets' | 'macro'; parts: number[] };
+  /** 训练卡底色的浓淡（0–1）：容量、运动消耗，口径同回顾 */
+  glow?: { volume: number; burn: number };
 };
 
 const KIND: Record<DeckItem['kind'], { label: string; icon: IconName }> = {
@@ -178,6 +180,7 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
         const fresh = isFresh(item.key);
         return <article key={item.key} data-key={item.key} className={`deck-card ${KIND_CLASS[item.kind]}`}
           data-flipped={isFlipped || undefined} data-lifted={editing === item.key || undefined} data-fresh={fresh || undefined}
+          style={item.glow ? { '--gv': item.glow.volume.toFixed(3), '--gb': item.glow.burn.toFixed(3) } as React.CSSProperties : undefined}
           onPointerDown={press} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}>
           {item.spine && item.spine.parts.length > 0 && <span className="deck-spine" data-tone={item.spine.tone} aria-hidden="true">
             {item.spine.parts.map((part, i) => <i key={i} style={{ flexGrow: Math.max(part, 0.0001), '--i': i } as React.CSSProperties} />)}
