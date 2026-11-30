@@ -7,14 +7,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PlanItem, SetRow } from '@/lib/types';
 import type { OverloadAdvice } from '@/lib/progressive-overload';
 import { buildHorizontalSlots, buildWorkoutTimeline, formatClock, formatHHMM } from '@/lib/timeline';
+import { TARGET_LABEL } from '@/lib/exercise-label';
 import { playCheckClick, playChime, playStepTick, unlockChime, useWakeLock } from '@/lib/rest-alert';
 import { offlineFetch } from '@/lib/offline-api';
 import { readOfflineSnapshot, readOutbox } from '@/lib/offline-store';
 import EndTrainingButton from './EndTrainingButton';
 import Icon from './ui/Icon';
 import { preloadImage } from './ui/HalftoneImage';
-import TimelineBlockActive, { type DemoMedia } from './TimelineBlockActive';
-import HorizontalTimelineDock from './HorizontalTimelineDock';
+import type { DemoMedia } from './TimelineBlockActive';
+import FocusCard, { type FocusPhase } from './train/FocusCard';
+import PlanQueue from './train/PlanQueue';
+import PlanItemSheet, { type PlanItemPatch } from './train/PlanItemSheet';
 
 function haptic(pattern: number | number[] = 8) {
   try { navigator.vibrate?.(pattern); } catch { /* iOS 网页无振动 */ }
@@ -33,6 +36,8 @@ export default function WorkoutTimeline({
   priorBest = {},
   overloadMap = {},
   quickRows = [],
+  daySummary = { sets: 0, volume: 0, liftSec: 0, durationMin: 0 },
+  loggedPlanIds = [],
 }: {
   today: string;
   initialPlan: PlanItem[];
@@ -42,6 +47,10 @@ export default function WorkoutTimeline({
   priorBest?: Record<string, number>;
   overloadMap?: Record<number, OverloadAdvice>;
   quickRows?: QuickRow[];
+  /** 今天所有训练（含已结束的）的合计，结算卡用 */
+  daySummary?: { sets: number; volume: number; liftSec: number; durationMin: number };
+  /** 今天任意一节里练过的计划动作（结束训练时它们算练完，其余移出计划，同服务端） */
+  loggedPlanIds?: number[];
 }) {
   const router = useRouter();
   const [plan, setPlan] = useState<PlanItem[]>(initialPlan);
@@ -59,7 +68,9 @@ export default function WorkoutTimeline({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [addOpen, setAddOpen] = useState(false);
-  const [planOpen, setPlanOpen] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
+  // 组间休息临时加减的秒数，只对刚完成的那一组有效
+  const [restBonus, setRestBonus] = useState<{ setId: number; sec: number } | null>(null);
   const [addBusyId, setAddBusyId] = useState<string | null>(null);
 
   const lock = useRef(false);
@@ -127,16 +138,20 @@ export default function WorkoutTimeline({
     nowMs: clockMs,
   }), [plan, sets, activePlanId, lifting, clockMs]);
 
+  const restTargetSec = timeline.lastSet
+    ? Math.max(15, (timeline.lastSet.rest_sec || 90) + (restBonus?.setId === timeline.lastSet.id ? restBonus.sec : 0))
+    : 90;
+
   // 组间歇到达目标时长轻响一次
   useEffect(() => {
     if (!timeline.lastSet || lifting || nowMs === null) return;
-    const target = Math.max(15, timeline.lastSet.rest_sec || 90);
+    const target = restTargetSec;
     if (timeline.liveRestSec >= target && timeline.liveRestSec <= target + 3 && restBuzzed.current !== timeline.lastSet.id) {
       restBuzzed.current = timeline.lastSet.id;
       haptic([24, 70, 24]);
       playChime();
     }
-  }, [timeline.lastSet, timeline.liveRestSec, lifting, nowMs]);
+  }, [timeline.lastSet, timeline.liveRestSec, lifting, nowMs, restTargetSec]);
 
   async function ensureSession(firstPlanItemId: number): Promise<{ id: number; startedAt: string; date?: string }> {
     if (session) return session;
@@ -152,10 +167,15 @@ export default function WorkoutTimeline({
     return created;
   }
 
+  /** 结束训练：留在本页看这一节的结算，不跳走。练过的动作算练完，没练的移出当天计划（同服务端） */
   function leaveTraining() {
     try { sessionStorage.removeItem(liftKey); } catch { /* ignore */ }
     setLifting(null);
-    router.replace('/body');
+    setSession(null);
+    const logged = new Set([...loggedPlanIds, ...sets.map((s) => s.plan_item_id)]);
+    setPlan((cur) => cur.filter((p) => p.done || logged.has(p.id)).map((p) => (logged.has(p.id) ? { ...p, done: 1 } : p)));
+    haptic([10, 40, 16]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     router.refresh();
   }
 
@@ -383,28 +403,52 @@ export default function WorkoutTimeline({
     return () => window.clearTimeout(t);
   }, [slots, activePlanId, demoMap]);
 
-  function handleReorderCard(draggedId: number, targetIdx: number) {
-    const firstFutureIdx = slots.findIndex((s) => s.isProjected && s.cards[0]?.planItemId !== lifting?.planItemId);
-    if (firstFutureIdx < 0) return;
-    const ids = slots.map((s) => s.cards[0]?.planItemId).filter((id): id is number => id != null);
-    const fromIdx = ids.indexOf(draggedId);
-    // 已练过的历史动作锁定在真实时间轴上，仅允许调整当前时间点之后的待练动作顺序
-    if (fromIdx < firstFutureIdx) return;
-    const clampedTarget = Math.max(firstFutureIdx, Math.min(ids.length - 1, targetIdx));
-    if (clampedTarget === fromIdx) return;
-    const nextIds = [...ids];
-    if (!slots[fromIdx].isProjected || draggedId === lifting?.planItemId) return;
-    const [moved] = nextIds.splice(fromIdx, 1);
-    nextIds.splice(clampedTarget, 0, moved);
+  function reorderPlan(ids: number[]) {
     const byId = new Map(plan.map((p) => [p.id, p]));
-    const reordered = nextIds.map((id) => byId.get(id)).filter((p): p is PlanItem => Boolean(p));
-    if (reordered.length > 0) {
-      const arranged = [...plan.filter(item => !nextIds.includes(item.id)), ...reordered];
-      setPlan(arranged);
-      persistOrder(arranged);
-      setActivePlanId(draggedId);
+    const arranged = ids.map((id) => byId.get(id)).filter((p): p is PlanItem => Boolean(p));
+    if (arranged.length !== plan.length) return;
+    setPlan(arranged);
+    persistOrder(arranged);
+    // 当前动作还没开练：焦点跟着新顺序走到第一个没练完的动作
+    const focusStarted = activePlanId != null && (sets.some((s) => s.plan_item_id === activePlanId) || lifting?.planItemId === activePlanId);
+    if (!focusStarted) {
+      const first = arranged.find((p) => !p.done);
+      if (first) setActivePlanId(first.id);
     }
-    haptic(10);
+  }
+
+  async function savePlanItem(id: number, patch: PlanItemPatch) {
+    const item = plan.find((p) => p.id === id);
+    if (!item) return;
+    const doneCount = sets.filter((s) => s.plan_item_id === id).length;
+    // 只会因为把组数改到已练组数而算练完；已练完的动作（可能是之前那节练的）改数字不会重新打开
+    const done = item.done || (doneCount > 0 && doneCount >= patch.sets) ? 1 : 0;
+    const prevPlan = plan;
+    setPlan((cur) => cur.map((p) => (p.id === id ? { ...p, ...patch, done } : p)));
+    // 当前这组也立刻换成新的重量和次数
+    setDrafts((cur) => ({ ...cur, [id]: { weight: String(patch.weight), reps: String(patch.reps) } }));
+    if (done && activePlanId === id) {
+      const next = plan.find((p) => !p.done && p.id !== id);
+      if (next) setActivePlanId(next.id);
+    }
+    setErr('');
+    try {
+      const res = await offlineFetch('/api/plan', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, ...patch, done }),
+      });
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || '没保存上，再试一次');
+    } catch (e) {
+      setPlan(prevPlan);
+      setErr((e as Error).message);
+    }
+  }
+
+  function focusItem(id: number) {
+    setActivePlanId(id);
+    haptic(6);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   const allCards = slots.flatMap((s) => s.cards);
@@ -423,155 +467,193 @@ export default function WorkoutTimeline({
   const liftingCard = lifting ? allCards.find((c) => c.planItemId === lifting.planItemId) : undefined;
   const isSwitching = Boolean(focusedCard && timeline.lastSet && timeline.lastSet.exercise_id !== focusedCard.exerciseId);
   const startedAtText = session ? formatHHMM(Date.parse(session.startedAt)) : '';
-  const totalLiftText = timeline.totalLiftSec > 0 ? ` · 力训 ${formatClock(timeline.totalLiftSec)}` : '';
+
+  const focusedPlan = focusedCard ? plan.find((p) => p.id === focusedCard.planItemId) : undefined;
+  const focusedSets = focusedCard
+    ? sets.filter((s) => s.plan_item_id === focusedCard.planItemId).sort((a, b) => a.set_index - b.set_index)
+    : [];
+  const allDone = plan.length > 0 && plan.every((p) => p.done);
+  const hasActiveRest = Boolean(timeline.lastSet) && timeline.liveRestSec < 3600;
+  const phase: FocusPhase = isLiftingFocused ? 'lifting'
+    : focusedPlan?.done ? 'done'
+      : !lifting && hasActiveRest ? 'rest'
+        : 'ready';
+  const doneCounts: Record<number, number> = {};
+  for (const s of sets) if (s.plan_item_id != null) doneCounts[s.plan_item_id] = (doneCounts[s.plan_item_id] ?? 0) + 1;
+  // 这一节的组数：已练的 + 还没练完的动作剩下的组（之前那节练完的不算）
+  const sessionSetsPlanned = timeline.totalSets + plan.filter((p) => !p.done)
+    .reduce((n, p) => n + Math.max(0, p.sets - (doneCounts[p.id] ?? 0)), 0);
+  const thumbs = Object.fromEntries(Object.entries(demoMap).map(([id, m]) => [id, m.image]));
+  const editItem = editId != null ? plan.find((p) => p.id === editId) : undefined;
+  const totalSetsPlanned = plan.reduce((sum, p) => sum + p.sets, 0);
+  // 预计时长：每组约 45 秒 + 组间休息 + 换项 1 分钟
+  const estimateMin = Math.max(1, Math.round(plan.filter((p) => !p.done)
+    .reduce((sec, p) => sec + p.sets * 45 + Math.max(0, p.sets - 1) * (p.rest_sec || 90) + 60, 0) / 60));
+  const volume = Math.round(sets.reduce((sum, s) => sum + s.weight * s.reps, 0));
+  const targetLabel = focusedCard ? (TARGET_LABEL[focusedCard.target] ?? '') : '';
 
   return (
-    <section className={focusedCard ? 'wt-shell is-focus' : 'wt-shell'}>
-      {err && <p className="start-err" role="alert">{err}</p>}
-
-      {session ? (
-        <div className="free-live-strip">
-          <div className="free-live-info">
-            <i aria-hidden="true" />
-            <span>{startedAtText} 开始 · {timeline.totalSets} 组{totalLiftText}</span>
-          </div>
-          <EndTrainingButton
-            sessionId={session.id}
-            completedSets={timeline.totalSets}
-            disabled={busy}
-            onEnded={leaveTraining}
-          />
-        </div>
-      ) : null}
-
-      {focusedCard ? (
-        <>
-          <div className="tn-head">
-            <span className="tn-count">动作 <b>{activeIdx + 1}</b> / {Math.max(1, plan.length)}</span>
-            <button type="button" className="tn-plan-btn" onClick={() => { setPlanOpen(true); haptic(4); }}>计划</button>
-          </div>
-          <div className="tn-segs" aria-label="动作进度">
-            {plan.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="tn-seg"
-                data-state={p.done ? 'done' : p.id === focusedCard.planItemId ? 'now' : 'next'}
-                aria-label={`${p.name}${p.done ? ' 已完成' : ''}`}
-                onClick={() => { setActivePlanId(p.id); haptic(4); }}
-              />
-            ))}
-          </div>
-
-          <div className="wt-stage-box tn-stage">
-            <div className="wt-stage-head is-centered">
-              <h2>{focusedCard.name}</h2>
-            </div>
-            <TimelineBlockActive
-              key={focusedCard.planItemId}
-              block={focusedCard}
-              media={focusedMedia}
-              overload={overloadMap[focusedCard.planItemId]}
-              weight={focusedVals.weight}
-              reps={focusedVals.reps}
-              completed={Boolean(plan.find(p => p.id === focusedCard.planItemId)?.done)}
-              nextSetNumber={focusedCount + 1}
-              isLiftingThis={isLiftingFocused}
-              isLiftingOther={Boolean(lifting && !isLiftingFocused)}
-              liftingExerciseName={liftingCard?.name}
-              hasPriorSet={Boolean(timeline.lastSet)}
-              isSwitching={isSwitching}
-              liveRestSec={timeline.liveRestSec}
-              liveLiftSec={timeline.liveLiftSec}
-              busy={busy}
-              onWeightChange={(w) => setDrafts((c) => ({ ...c, [focusedCard.planItemId]: { ...focusedVals, weight: w } }))}
-              onRepsChange={(r) => setDrafts((c) => ({ ...c, [focusedCard.planItemId]: { ...focusedVals, reps: r } }))}
-              onStartLift={() => void handleStartLift(focusedCard.planItemId)}
-              onCancelLift={handleCancelLift}
-              onFinishSet={() => void handleFinishSet(focusedCard.planItemId, focusedCard.weight, focusedCard.reps)}
-              onJumpToLifting={() => { if (lifting) setActivePlanId(lifting.planItemId); }}
-              onEditSet={handleEditSet}
-              onDeleteSet={handleDeleteSet}
+    <section className="tq-shell" data-phase={allDone ? 'complete' : phase}>
+      <header className="tq-title">
+        <div className="tq-title-row free-live-strip">
+          <h1>今日训练</h1>
+          {session && (
+            <EndTrainingButton
+              sessionId={session.id}
+              completedSets={timeline.totalSets}
+              pendingCount={plan.filter((p) => !p.done && !loggedPlanIds.includes(p.id) && !sets.some((s) => s.plan_item_id === p.id)).length}
+              disabled={busy}
+              onEnded={leaveTraining}
             />
-          </div>
-
-          {nextItem && (
-            <button type="button" className="tn-next" onClick={() => { setActivePlanId(nextItem.id); haptic(4); }}>
-              <span className="tn-next-thumb">
-                {nextMedia?.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={nextMedia.image} alt="" />
-                ) : null}
-              </span>
-              <span className="tn-next-txt">
-                <small>下一个</small>
-                <b>{nextItem.name}</b>
-              </span>
-              <span className="tn-next-meta">
-                {nextItem.sets} × {nextItem.reps}{nextItem.weight > 0 ? ` · ${nextItem.weight} kg` : ''}
-              </span>
-              <Icon name="chevron-right" size={16} className="tn-next-chev" />
-            </button>
           )}
-        </>
+        </div>
+        {session ? (
+          <div className="tq-stats-wrap">
+          <dl className="tq-stats" aria-label="本节训练">
+            <div>
+              <dt><i className="tq-live-dot" aria-hidden="true" />{startedAtText} 开始</dt>
+              <dd className="tq-num"><b>{formatClock(Math.max(0, Math.floor((clockMs - Date.parse(session.startedAt)) / 1000)))}</b></dd>
+            </div>
+            <div>
+              <dt>组数</dt>
+              <dd className="tq-num"><b>{timeline.totalSets}</b><small>/ {sessionSetsPlanned}</small></dd>
+            </div>
+            <div>
+              <dt>力训</dt>
+              <dd className="tq-num"><b>{formatClock(timeline.totalLiftSec)}</b></dd>
+            </div>
+          </dl>
+            <ol className="tq-ticks" aria-hidden="true">
+              {Array.from({ length: Math.min(60, Math.max(sessionSetsPlanned, timeline.totalSets)) }, (_, i) => (
+                <li key={i} data-on={i < timeline.totalSets || undefined} />
+              ))}
+            </ol>
+          </div>
+        ) : plan.length > 0 && !allDone ? (
+          <dl className="tq-stats is-plan" aria-label="今日计划">
+            <div><dt>动作</dt><dd className="tq-num"><b>{plan.filter((p) => !p.done).length}</b><small>个</small></dd></div>
+            <div><dt>组数</dt><dd className="tq-num"><b>{plan.filter((p) => !p.done).reduce((n, p) => n + p.sets, 0)}</b><small>组</small></dd></div>
+            <div><dt>预计</dt><dd className="tq-num"><b>{estimateMin}</b><small>分钟</small></dd></div>
+          </dl>
+        ) : null}
+      </header>
+
+      {err && <p className="tq-err" role="alert">{err}</p>}
+
+      {allDone ? (
+        <article className="tq-complete" aria-label="今日训练结算">
+          <header className="tq-f-head">
+            <div className="tq-f-titles"><p>{session ? '今日计划' : '本次训练已结束'}</p><h2>今天练完了</h2></div>
+            <span className="tq-done-check" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            </span>
+          </header>
+          <div className="tq-f-main">
+            <span className="tq-label">训练容量</span>
+            <span className="tq-num is-hero"><b>{Math.max(volume, daySummary.volume).toLocaleString('zh-CN')}</b><small>kg</small></span>
+            <dl className="tq-summary">
+              <div><dt>组数</dt><dd className="tq-num"><b>{Math.max(timeline.totalSets, daySummary.sets)}</b><small>组</small></dd></div>
+              <div><dt>力训</dt><dd className="tq-num"><b>{formatClock(Math.max(timeline.totalLiftSec, daySummary.liftSec))}</b></dd></div>
+              <div><dt>用时</dt><dd className="tq-num"><b>{daySummary.durationMin}</b><small>分钟</small></dd></div>
+            </dl>
+          </div>
+          <footer className="tq-actions">
+            <Link className="tq-btn is-quiet" href="/train/extra">加练</Link>
+            <Link className="tq-btn is-ink" href="/review">看回顾</Link>
+          </footer>
+        </article>
+      ) : focusedCard ? (
+        <FocusCard
+          key={`focus-${focusedCard.planItemId}`}
+          phase={phase}
+          name={focusedCard.name}
+          kicker={`动作 ${activeIdx + 1} / ${Math.max(1, plan.length)}`}
+          targetLabel={targetLabel}
+          media={focusedMedia}
+          setNumber={focusedCount + 1}
+          plannedSets={focusedPlan?.sets ?? focusedCard.plannedSets}
+          doneSets={focusedCount}
+          weight={Number(focusedVals.weight) || 0}
+          reps={Number(focusedVals.reps) || focusedCard.reps}
+          bodyweight={(focusedPlan?.equipment ?? '') === 'body weight'}
+          liveLiftSec={timeline.liveLiftSec}
+          liveRestSec={timeline.liveRestSec}
+          restTargetSec={restTargetSec}
+          isSwitching={isSwitching}
+          overload={overloadMap[focusedCard.planItemId]}
+          busy={busy}
+          liftingOtherName={lifting && !isLiftingFocused ? liftingCard?.name ?? '其他动作' : undefined}
+          nextName={nextItem?.name}
+          sets={focusedSets}
+          onStart={() => void handleStartLift(focusedCard.planItemId)}
+          onFinish={() => void handleFinishSet(focusedCard.planItemId, focusedCard.weight, focusedCard.reps)}
+          onCancel={handleCancelLift}
+          onQuickLog={() => void handleFinishSet(focusedCard.planItemId, focusedCard.weight, focusedCard.reps)}
+          onEditValues={() => setEditId(focusedCard.planItemId)}
+          onAdjustRest={(delta) => {
+            const last = timeline.lastSet;
+            if (!last) return;
+            setRestBonus((cur) => ({ setId: last.id, sec: (cur?.setId === last.id ? cur.sec : 0) + delta }));
+          }}
+          onApplyOverload={() => {
+            const o = overloadMap[focusedCard.planItemId];
+            if (o) setDrafts((c) => ({ ...c, [focusedCard.planItemId]: { ...focusedVals, weight: String(o.suggestedWeight) } }));
+          }}
+          onJumpToLifting={() => { if (lifting) focusItem(lifting.planItemId); }}
+          onNext={() => { if (nextItem) focusItem(nextItem.id); }}
+          onEditSet={handleEditSet}
+          onDeleteSet={handleDeleteSet}
+        />
       ) : (
-        <div className="empty-plan">
-          <b>{plan.some(p => p.done) ? '今日计划已完成' : '今天还没有训练动作'}</b>
-          <button type="button" className="ghost-pill" onClick={() => setAddOpen(true)}>{plan.some(p => p.done) ? '加练' : '从动作库选动作'}</button>
+        <div className="tq-empty">
+          <b>今天还没有训练动作</b>
+          <Link className="tq-btn is-ink" href="/body">去挑动作</Link>
         </div>
       )}
 
+      {plan.length > 0 && (
+        <PlanQueue
+          plan={plan}
+          focusedId={allDone ? null : focusedCard?.planItemId ?? null}
+          liftingId={lifting?.planItemId ?? null}
+          doneCounts={doneCounts}
+          thumbs={thumbs}
+          onSelect={(id) => setEditId(id)}
+          onReorder={reorderPlan}
+          onAdd={() => setAddOpen(true)}
+        />
+      )}
+
       {quickRows.length > 0 && (
-        <section className="done-section" aria-label="其他记录">
-          <h2 className="v-section-title"><span>语音与文字记录</span></h2>
-          <div className="v-rows">
+        <section className="tq-section" aria-label="其他记录">
+          <h3 className="tq-sec"><b>语音与文字记录</b></h3>
+          <div className="tq-tile tq-rows">
             {quickRows.map((row) => (
-              <Link key={row.key} href={row.href} className="v-row">
+              <Link key={row.key} href={row.href} className="tq-row-link">
                 <span><b>{row.title}</b><small>{row.sub}</small></span>
-                <Icon name="chevron-right" size={18} className="row-chev" />
+                <Icon name="chevron-right" size={16} className="row-chev" />
               </Link>
             ))}
           </div>
         </section>
       )}
 
-      {planOpen && (
-        <div className="demo-sheet tn-plan-sheet" role="dialog" aria-modal="true" aria-label="今日计划" onClick={() => setPlanOpen(false)}>
-          <div className="demo-card" onClick={(e) => e.stopPropagation()}>
-            <div className="demo-card-head">
-              <b>今日计划</b>
-              <span className="tn-plan-actions">
-                <button type="button" className="chip" onClick={() => { setPlanOpen(false); setAddOpen(true); }}>+ 加动作</button>
-                <button type="button" className="chip" onClick={() => setPlanOpen(false)}>关闭</button>
-              </span>
-            </div>
-            <p className="tn-plan-hint">点动作或卡片切换 · 长按拖动排序 · × 移出</p>
-            <div className="tn-plan-chips" aria-label="切换动作">
-              {plan.map((p, i) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  data-active={p.id === focusedCard?.planItemId || undefined}
-                  onClick={() => { setActivePlanId(p.id); setPlanOpen(false); haptic(4); }}
-                >
-                  {i + 1} {p.name}
-                </button>
-              ))}
-            </div>
-            <HorizontalTimelineDock
-              slots={slots}
-              activePlanId={focusedCard?.planItemId ?? null}
-              liftingPlanId={lifting?.planItemId ?? null}
-              liveLiftSec={timeline.liveLiftSec}
-              demoMap={demoMap}
-              nowReady={nowMs !== null}
-              onSelect={(id) => { setActivePlanId(id); setPlanOpen(false); haptic(5); }}
-              onReorder={handleReorderCard}
-              onRemove={(id) => void removePlanItem(id)}
-              onOpenAdd={() => { setPlanOpen(false); setAddOpen(true); }}
-            />
-          </div>
-        </div>
+      {editItem && (
+        <PlanItemSheet
+          key={`sheet-${editItem.id}`}
+          item={editItem}
+          thumb={demoMap[editItem.exercise_id]?.image}
+          doneSets={doneCounts[editItem.id] ?? 0}
+          isFocused={editItem.id === focusedCard?.planItemId}
+          canRemove={!editItem.done && !(doneCounts[editItem.id] ?? 0) && lifting?.planItemId !== editItem.id}
+          initial={editItem.id === focusedCard?.planItemId
+            ? { weight: Number(focusedVals.weight) || 0, reps: Number(focusedVals.reps) || editItem.reps, sets: editItem.sets }
+            : { weight: drafts[editItem.id] ? Number(drafts[editItem.id].weight) || 0 : editItem.weight, reps: drafts[editItem.id] ? Number(drafts[editItem.id].reps) || editItem.reps : editItem.reps, sets: editItem.sets }}
+          onSave={(patch) => savePlanItem(editItem.id, patch)}
+          onFocus={() => focusItem(editItem.id)}
+          onRemove={() => void removePlanItem(editItem.id)}
+          onClose={() => setEditId(null)}
+        />
       )}
 
       {addOpen && <TrainingExercisePicker busyId={addBusyId} onClose={() => setAddOpen(false)}

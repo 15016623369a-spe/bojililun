@@ -5,9 +5,11 @@ import { offlineFetch } from '@/lib/offline-api';
 import HoldToEndTraining from './HoldToEndTraining';
 import Icon from './ui/Icon';
 
-export default function EndTrainingButton({ sessionId, completedSets, disabled, onEnded, resumeHref }: {
+export default function EndTrainingButton({ sessionId, completedSets, pendingCount = 0, disabled, onEnded, resumeHref }: {
   sessionId: number;
   completedSets: number;
+  /** 还一组没练的动作数：结束后它们会移出今日计划 */
+  pendingCount?: number;
   disabled?: boolean;
   onEnded: () => void;
   resumeHref?: string;
@@ -53,7 +55,10 @@ export default function EndTrainingButton({ sessionId, completedSets, disabled, 
       {resumeHref ? <Icon name="stop" size={20} /> : '结束训练'}
     </button>}
     {confirming && <div className="finish-inline" aria-label="结束本次训练">
-      <p>{completedSets > 0 ? `已记录的 ${completedSets} 组会保留。` : '本次还没有记录训练组。'}</p>
+      <p>
+        {completedSets > 0 ? `已记录的 ${completedSets} 组会保留。` : '本次还没有记录训练组。'}
+        {pendingCount > 0 ? `没练的 ${pendingCount} 个动作会移出今日计划。` : ''}
+      </p>
       {error && !error.fromHold && <p className="form-err" role="alert">{error.message}</p>}
       <div>
         <button type="button" className="ghost-pill" autoFocus disabled={busy} onClick={() => {
