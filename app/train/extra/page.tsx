@@ -19,6 +19,6 @@ export default async function SupplementalWorkoutPage() {
     back={{ href: '/train', label: '今日训练' }}
     hero={<></>} headerAction={<PlanPill total={plan.length} done={plan.filter((item) => item.done === 1).length} live={Boolean(active)} />}>
     <PlanBody key={today + variant} mode="extra" variant={variant} profileModel={profileModel} modelChoice={preference} activeSession={active?.id ?? null} activeMeta={live ? `${live.next.name} · 剩 ${live.next.setsLeft} 组` : undefined}
-      todayPlan={{ date: today, exerciseIds: plan.filter((item) => item.done !== 1).map((item) => item.exercise_id) }} />
+      todayPlan={{ date: today, exerciseIds: plan.filter((item) => item.done !== 1).map((item) => item.exercise_id), items: plan.filter((item) => item.done !== 1).map((item) => ({ id: item.id, exerciseId: item.exercise_id, name: item.name, done: false })) }} />
   </JournalShell>;
 }

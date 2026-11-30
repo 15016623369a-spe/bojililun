@@ -69,6 +69,10 @@ const FILTERS: { key: string; label: string; equip: string[] }[] = [
   { key: "body", label: "自重", equip: ["body weight"] },
 ];
 
+function haptic(ms = 6) {
+  try { navigator.vibrate?.(ms); } catch { /* iOS 网页无振动 */ }
+}
+
 const MAX_SHEET_CACHE = 40;
 const sheetCache = new Map<string, DictResult>();
 
@@ -120,6 +124,8 @@ export default function ExerciseSheet({
   const [toast, setToast] = useState("");
   // 「我的动作库」里点「从全部动作添加」后切到这块肌肉的全部动作，点一下就收进我的动作库
   const [browseAll, setBrowseAll] = useState(false);
+  // 在全部动作里这次收进我的动作库的动作，完成后回到我的动作库再挑
+  const [collected, setCollected] = useState<ReadonlySet<string>>(new Set());
   const cart = useRef<HTMLButtonElement>(null);
   // 刚选中、正在飞进「完成」的那几行：先留在列表里做收起动画，结束后从列表移走
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
@@ -156,7 +162,42 @@ export default function ExerciseSheet({
     setFilter("all");
     setActive(null);
     setBrowseAll(false);
+    setCollected(new Set());
   }, [muscle, grouped]);
+
+  function openBrowseAll() {
+    listScroll.current = 0;
+    setCollected(new Set());
+    setBrowseAll(true);
+  }
+
+  function backToMine() {
+    listScroll.current = 0;
+    if (list.current) list.current.scrollTop = 0;
+    setFilter("all");
+    setBrowseAll(false);
+  }
+
+  /** 全部动作里点一下：收进 / 移出我的动作库，不直接排进计划 */
+  async function collect(item: DictItem) {
+    const liked = item.preference !== "liked";
+    haptic(liked ? 8 : 5);
+    setCollected((current) => {
+      const next = new Set(current);
+      if (liked) next.add(item.id); else next.delete(item.id);
+      return next;
+    });
+    try {
+      await setLiked(item, liked);
+    } catch {
+      setCollected((current) => {
+        const next = new Set(current);
+        if (liked) next.delete(item.id); else next.add(item.id);
+        return next;
+      });
+      setToast(liked ? "没收进去，再试一次" : "没移出，再试一次");
+    }
+  }
 
   /** 选中时整行卡片缩小、沿弧线被丢进底部「完成」按钮，按钮弹一下，像把商品丢进购物车 */
   function flyToCart(row: HTMLElement | null) {
@@ -210,10 +251,7 @@ export default function ExerciseSheet({
       setLeaving((current) => new Set(current).add(item.id));
       window.setTimeout(() => setLeaving((current) => { const next = new Set(current); next.delete(item.id); return next; }), 460);
     }
-    if (adding && browseAll && item.preference !== "liked") {
-      setLiked(item, true).then(() => setToast(`已收进我的动作库：${item.zh_name || item.name}`)).catch(() => setToast("收藏失败，动作仍已选中"));
     }
-  }
 
   async function removeLiked(item: DictItem) {
     try {
@@ -500,7 +538,7 @@ export default function ExerciseSheet({
             <>
               <div className="fc-dict-head">
                 <div>
-                  {browseAll && <button type="button" className="fc-dict-back mine-back" onClick={() => setBrowseAll(false)}>‹ 我的动作库</button>}
+                  {browseAll && <button type="button" className="fc-dict-back mine-back" onClick={backToMine}>‹ 我的动作库</button>}
                   <div className="fc-dict-title">
                     {title ?? "当前部位"}
                     <span className="fc-dict-count">
@@ -509,7 +547,7 @@ export default function ExerciseSheet({
                   </div>
                   <div className="fc-dict-note">
                     {!selection ? "点动作看动图与要点"
-                      : browseAll ? "点按选中并加入我的动作库，左滑看详情"
+                      : browseAll ? "点一下收进我的动作库，左滑看详情"
                         : preference ? "点动作选中，左滑看详情或移出" : "点动作选中，左滑看详情"}
                   </div>
                 </div>
@@ -583,6 +621,33 @@ export default function ExerciseSheet({
                       );
 
                     const mine = Boolean(preference) && !browseAll;
+                    if (browseAll) {
+                      const liked = it.preference === "liked";
+                      return (
+                        <SwipeRow
+                          key={it.id}
+                          selected={liked}
+                          actions={<button type="button" className="swipe-act info" onClick={() => showDetails(it)}>
+                            <JournalIcon name="book" /><span>详情</span>
+                          </button>}
+                          width={78}
+                        >
+                          <button
+                            type="button"
+                            className="fc-dict-item is-collect"
+                            aria-pressed={liked}
+                            onClick={() => void collect(it)}
+                          >
+                            {preview}
+                            <span className="fc-dict-collect" data-on={liked || undefined} aria-hidden="true">
+                              {liked
+                                ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                                : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
+                            </span>
+                          </button>
+                        </SwipeRow>
+                      );
+                    }
                     // 选中的动作已经「丢进」完成按钮，列表里不再显示；已在计划的照常显示为不可选
                     if (!planned && selection.selected.has(it.id) && !leaving.has(it.id)) return null;
                     return (
@@ -617,8 +682,8 @@ export default function ExerciseSheet({
                     );
                   })}
                 {!busyList && preference && !browseAll && selection && (
-                  <button type="button" className="dict-add-all" onClick={() => { listScroll.current = 0; setBrowseAll(true); }}>
-                    <span aria-hidden="true">+</span>从全部动作添加<small>点一下就收进我的动作库</small>
+                  <button type="button" className="dict-add-all" onClick={openBrowseAll}>
+                    <span aria-hidden="true">+</span>从全部动作添加<small>收进我的动作库后回来挑</small>
                   </button>
                 )}
                 {!busyList && !listError && items.length === 0 && (
@@ -658,7 +723,21 @@ export default function ExerciseSheet({
                   </button>
                 )}
               </div>
-              {selection && (
+              {selection && browseAll && preference && (
+                <div className="fc-dict-actions">
+                  <button
+                    type="button"
+                    className="fc-btn primary cart-btn"
+                    onClick={backToMine}
+                  >
+                    {collected.size > 0 ? "完成，回到我的动作库" : "回到我的动作库"}
+                    {collected.size > 0 && (
+                      <span className="cart-count" key={collected.size}>{collected.size}</span>
+                    )}
+                  </button>
+                </div>
+              )}
+              {selection && !(browseAll && preference) && (
                 <div className="fc-dict-actions">
                   {selection.selected.size > 0 && (
                     <div className="cart-tray" aria-label="已选动作">
@@ -684,7 +763,7 @@ export default function ExerciseSheet({
                       if (await selection.complete()) onClose();
                     }}
                   >
-                    {selection.saving ? "保存中…" : "完成"}
+                    {selection.saving ? "保存中…" : "加入今日计划"}
                     {!selection.saving && selection.selected.size > 0 && (
                       <span className="cart-count" key={selection.selected.size}>{selection.selected.size}</span>
                     )}

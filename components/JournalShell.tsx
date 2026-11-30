@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { todayStr, WORKOUT_TIME_ZONE } from '@/lib/core/workout';
 import DailyRefresh from './DailyRefresh';
+import FreshPage from './FreshPage';
 import JournalIcon from './JournalIcon';
 import TabBar, { type TabKey } from './fc/TabBar';
 import Icon from './ui/Icon';
@@ -34,6 +35,7 @@ export default function JournalShell({ active, title, subtitle, subtitleAside, c
     style={backdrop ? { '--glass': (backdrop.glass ?? 40) / 100 } as React.CSSProperties : undefined}>
     {backdrop && <div className="fc-backdrop" aria-hidden="true" style={{ backgroundImage: `url("${backdrop.url}")` }} />}
     <DailyRefresh date={today} timeZone={WORKOUT_TIME_ZONE} />
+    <FreshPage renderedAt={Date.now()} />
     <header className="journal-head">
       <div className="journal-head-left">
         {headBack && (

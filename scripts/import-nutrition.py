@@ -50,6 +50,9 @@ families = {
     'tofu': [['豆腐','老豆腐','板豆腐','北豆腐'], None,'tfda:R4700901',None],
     'broth': [['鸡汤','雞湯','鸡肉汤','雞肉湯','鸡高汤','雞高湯','撇油鸡汤'],None,'tfda:I0420601',None],
 }
+# 常见菜品与主食（data/dish-families.json，npm run food:sync 同一份）：中文名直接指向有出处的成品条目
+for dish in json.loads(Path('data/dish-families.json').read_text(encoding='utf-8'))['dishes']:
+    families['dish:'+dish['key']] = [dish['names'], None, dish['ref'], None] + ([dish['basis']] if dish.get('basis') else [])
 with zipfile.ZipFile(usda_archive) as archive:
     def rows(t):
         path = next(f for f in archive.namelist() if f.endswith('/'+t+'.csv'))
@@ -67,7 +70,13 @@ with zipfile.ZipFile(usda_archive) as archive:
             state = 'raw' if 'raw' in terms else 'cooked' if any(t in terms for t in ('cooked', 'stewed', 'boiled', 'roasted', 'baked')) else 'unknown'
             catalog['usda:'+code] = dict(name=name, state=state, aliases=[], refuse=None, **values)
 
-for _, raw, cooked, refuse in families.values():
-    for key in (raw,cooked,refuse):
+# FNDDS 菜品由 scripts/import-fndds.py 单独导入，重新生成时从现有文件里保留
+previous = Path('data/nutrition-catalog.json')
+if previous.exists():
+    for key, food in json.loads(previous.read_text(encoding='utf-8'))['foods'].items():
+        if key.startswith('fndds:'):
+            catalog[key] = food
+for family in families.values():
+    for key in family[1:4]:
         assert key is None or key in catalog, key
 Path('data/nutrition-catalog.json').write_text(json.dumps(dict(foods=catalog,families=families), ensure_ascii=False, separators=(',',':'))+'\n')

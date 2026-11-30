@@ -27,7 +27,8 @@ export default function PlanBody({ variant = 'male', profileModel, modelChoice =
   /** extra：加练。挑好的动作作为加练项（火花标记）加入今日计划，再回今日计划开练 */
   mode?: 'plan' | 'extra';
   variant?: SculptureVariant;
-  todayPlan: { date: string; exerciseIds: string[]; allDone?: boolean };
+  /** items：今日计划里的动作，首屏标题下列成「已选动作」 */
+  todayPlan: { date: string; exerciseIds: string[]; allDone?: boolean; items?: { id: number; exerciseId: string; name: string; done: boolean }[] };
   activeSession?: number | null;
   initialMuscle?: MuscleId;
 }) {
@@ -51,7 +52,16 @@ export default function PlanBody({ variant = 'male', profileModel, modelChoice =
   const openTimer = useRef<number>(0);
   const lock = useRef(false);
   const leaving = useRef(false);
+  // 姿势详情、动作库各压一条历史记录；depth 记压了几层，选完动作一次退回首屏
+  const depth = useRef(0);
+  const skipPop = useRef(false);
+  const detailRef = useRef(detail);
+  detailRef.current = detail;
+  const [removed, setRemoved] = useState<ReadonlySet<number>>(new Set());
+  const [notice, setNotice] = useState('');
   const planned = new Set(saved && saved.source === todayPlan.exerciseIds ? saved.ids : todayPlan.exerciseIds);
+  // 只列还没练的；练完、或结束训练后，首屏回到干净的点选状态
+  const chosen = (todayPlan.items ?? []).filter((item) => !item.done && !removed.has(item.id));
 
   const close = useCallback(() => {
     setSheet(null);
@@ -60,16 +70,27 @@ export default function PlanBody({ variant = 'male', profileModel, modelChoice =
     window.setTimeout(() => { setDetail(null); setPicked(null); }, 320);
   }, []);
 
-  // 浏览器返回逐层退出：动作库开着时先收起动作库，再退出姿势详情。打开每一层时各压一条历史记录
+  // 浏览器返回逐层退出：动作库开着时先收起动作库，再退出姿势详情
   useEffect(() => {
-    if (detail !== 'open') return;
     const onPop = () => {
+      // 选完动作一次退回首屏：历史退完后再刷新，免得退回的旧页面盖掉新计划
+      if (skipPop.current) { skipPop.current = false; window.setTimeout(() => router.refresh(), 0); return; }
+      depth.current = Math.max(0, depth.current - 1);
       if (sheetRef.current) { setSheet(null); return; }
-      close();
+      if (detailRef.current === 'open') close();
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [detail, close]);
+  }, [close, router]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 2400);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  // 服务端刷新出新的计划后，乐观移除的记录已经不在里面了
+  useEffect(() => { setRemoved(new Set()); }, [todayPlan.items]);
 
   function changeModel(next: SculptureVariant | null) {
     if (next === choice) return;
@@ -80,6 +101,7 @@ export default function PlanBody({ variant = 'male', profileModel, modelChoice =
 
   function openLibrary(which: 'all' | 'liked') {
     history.pushState({ planLibrary: which }, '');
+    depth.current += 1;
     setSheet(which);
   }
 
@@ -127,8 +149,22 @@ export default function PlanBody({ variant = 'male', profileModel, modelChoice =
         setOrigin(`${((r.left - box.left) / box.width * 100).toFixed(1)}% ${((r.top - box.top) / box.height * 100).toFixed(1)}%`);
       }
       history.pushState({ planDetail: muscle }, '');
+      depth.current = 1;
       setDetail('open');
     }, 40);
+  }
+
+  async function unplan(id: number) {
+    haptic(6);
+    setRemoved((current) => new Set(current).add(id));
+    try {
+      const res = await offlineFetch(`/api/plan?id=${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      router.refresh();
+    } catch {
+      setRemoved((current) => { const next = new Set(current); next.delete(id); return next; });
+      setNotice('没移出，再试一次');
+    }
   }
 
   function dismiss() {
@@ -161,12 +197,19 @@ export default function PlanBody({ variant = 'male', profileModel, modelChoice =
       });
       const result = await response.json() as { items?: { exercise_id: string }[]; error?: string };
       if (!response.ok || !result.items) throw new Error(result.error || '保存失败，请重试');
+      const added = selected.size;
       setSaved({ source: todayPlan.exerciseIds, ids: result.items.map((item) => item.exercise_id) });
       setSelected(new Set());
       haptic(12);
-      // 选好后直接回到今日训练单（加练同样回去开练）
+      // 选好后退回点阵首屏，可以接着挑别的肌群；右上角「开始训练」再开练
       leaving.current = true;
-      router.replace('/train');
+      const back = depth.current;
+      depth.current = 0;
+      close();
+      if (back > 0) { skipPop.current = true; history.go(-back); }
+      else router.refresh();
+      window.setTimeout(() => { leaving.current = false; }, 400);
+      setNotice(`已加入 ${added} 个动作`);
       return true;
     } catch (err) {
       setError((err as Error).message);
@@ -192,7 +235,21 @@ export default function PlanBody({ variant = 'male', profileModel, modelChoice =
           <PlanModelSwitch choice={choice} onChange={changeModel} />
           {focusRegion
             ? <span key={focusRegion} className="plan-title-hint">{focusRegion}<em>{picked ? '进入' : <><span className="on-touch">松手进入</span><span className="on-mouse">点击进入</span></>}</em></span>
-            : <span className="plan-title-hint"><span className="on-touch">{mode === 'extra' ? '今天的计划练完了，点一块肌肉再挑几个动作' : '按住一块肌肉看名字，松手进入'}</span><span className="on-mouse">{mode === 'extra' ? '今天的计划练完了，点一块肌肉再挑几个动作' : '指向一块肌肉看名字，点击进入'}</span></span>}
+            : chosen.length > 0
+              ? <span className="plan-title-hint plan-chosen" aria-label="已选动作">
+                  <span className="plan-chosen-label">已选动作<b>{chosen.length}</b></span>
+                  <span className="plan-chosen-list">
+                    {chosen.map((item) => (
+                      <span key={item.id} className="plan-chosen-chip" data-done={item.done || undefined}>
+                        {item.name}
+                        {!item.done && <button type="button" onClick={() => void unplan(item.id)} aria-label={`把${item.name}移出今日计划`}>
+                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        </button>}
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              : <span className="plan-title-hint"><span className="on-touch">{mode === 'extra' ? '今天的计划练完了，点一块肌肉再挑几个动作' : '按住一块肌肉看名字，松手进入'}</span><span className="on-mouse">{mode === 'extra' ? '今天的计划练完了，点一块肌肉再挑几个动作' : '指向一块肌肉看名字，点击进入'}</span></span>}
         </p>
       </header>
       <div ref={stage} className="plan-stage" data-detail={detail ?? undefined} data-focus={focus ? '' : undefined} style={{ transformOrigin: origin }}>
@@ -240,6 +297,7 @@ export default function PlanBody({ variant = 'male', profileModel, modelChoice =
         onClose={closeLibrary}
         selection={{ planned, selected, toggle, saving, error, complete }}
       />
+      {notice && <div className="fc-toast" role="status">{notice}</div>}
     </div>
   );
 }

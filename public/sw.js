@@ -1,4 +1,7 @@
-const CACHE_NAME = 'fitcheck-offline-v1';
+// v2：v1 在开发环境把旧 JS 缓存住了，换名让旧缓存在 activate 时删掉
+const CACHE_NAME = 'fitcheck-offline-v2';
+// 开发服务器注册时带 ?dev=1：文件名不带内容哈希、改完代码名字不变，所以一律先连网，只在断网时用缓存
+const DEV = new URL(self.location.href).searchParams.has('dev');
 const CORE_PAGES = ['/train', '/body', '/review', '/me', '/log'];
 const CORE_ASSETS = [
   '/manifest.webmanifest',
@@ -46,6 +49,11 @@ self.addEventListener('message', (event) => {
   );
 });
 
+/** 生产构建的 /_next/static 文件名带内容哈希，内容变了名字就变，可以放心缓存优先 */
+function isImmutable(pathname) {
+  return !DEV && pathname.startsWith('/_next/static/');
+}
+
 function isStaticAsset(pathname) {
   return (
     pathname.startsWith('/_next/static/')
@@ -75,17 +83,26 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  if (isStaticAsset(url.pathname)) {
+  if (isStaticAsset(url.pathname) && !DEV) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const hit = await cache.match(req);
-        if (hit) return hit;
+        const refresh = fetch(req)
+          .then(async (res) => {
+            if (res.ok) await cache.put(req, cleanResponse(res.clone()));
+            return res;
+          });
+        // 带哈希的构建文件：缓存优先；图片等公共资源：先给缓存，后台换新，下次打开就是新的
+        if (hit) {
+          if (!isImmutable(url.pathname)) event.waitUntil(refresh.catch(() => {}));
+          return hit;
+        }
         try {
-          const res = await fetch(req);
-          if (res.ok) await cache.put(req, cleanResponse(res.clone()));
-          return res;
+          return await refresh;
         } catch {
-          return new Response('', { status: 503 });
+          // 断网：带版本参数（?v=）的模型、标签按路径找预存的那一份
+          const loose = await cache.match(req, { ignoreSearch: true });
+          return loose || new Response('', { status: 503 });
         }
       }),
     );
@@ -96,7 +113,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       try {
-        const res = await fetchWithTimeout(req, 2500);
+        // 开发服务器首次编译常超过 2.5 秒，不能因为超时就退回旧页面
+        const res = DEV ? await fetch(req) : await fetchWithTimeout(req, 2500);
         if (res.ok) await cache.put(req, cleanResponse(res.clone()));
         return res;
       } catch {

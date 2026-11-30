@@ -387,7 +387,17 @@ export function markPlanDone(planItemId: number): void {
 }
 
 export function finishSession(id: number): void {
-  getDb().prepare('UPDATE session SET ended_at = ? WHERE id = ? AND ended_at IS NULL').run(nowIso(), id);
+  const db = getDb();
+  const ended = db.prepare('UPDATE session SET ended_at = ? WHERE id = ? AND ended_at IS NULL RETURNING date').get(nowIso(), id) as { date: string } | undefined;
+  if (!ended) return;
+  // 结束训练就是这一节收尾：练了几组的动作算练完，一组没练的从当天计划移出，
+  // 免得首屏还挂着「训练中」、再点「开始训练」又回到这一节。这一节自己的快照（plan_json）不受影响。
+  const open = db.prepare('SELECT id FROM plan_item WHERE date = ? AND done = 0').all(ended.date) as { id: number }[];
+  for (const { id: itemId } of open) {
+    const logged = (db.prepare('SELECT COUNT(*) AS n FROM session_set WHERE plan_item_id = ?').get(itemId) as { n: number }).n;
+    if (logged > 0) db.prepare('UPDATE plan_item SET done = 1 WHERE id = ?').run(itemId);
+    else db.prepare('DELETE FROM plan_item WHERE id = ?').run(itemId);
+  }
 }
 
 export function getSessionSets(sessionId: number): SetRow[] {

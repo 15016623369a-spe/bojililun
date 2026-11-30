@@ -597,3 +597,52 @@ test('自由秒表模式可超出计划组数继续加组、不强制结束，�
   db.close();
   fs.rmSync(tmp, { recursive: true });
 });
+
+test('常见菜按有出处的条目计营养，表外的菜记成待补不丢，按个数说的饺子按个数算', async () => {
+  const meal = async (text) => (await parseInput(text, undefined, 'manual')).records.find((r) => r.entry_type === 'meal').items;
+  const kungpao = await meal('午饭吃了一碗米饭和一份宫保鸡丁');
+  assert.deepEqual(kungpao.map((i) => i.food_name), ['米饭', '宫保鸡丁']);
+  assert.equal(kungpao[1].nutrition_basis.reference, 'usda:167676');
+  assert.ok(kungpao[1].kcal > 0);
+  // 别名认成同一道菜
+  assert.equal((await meal('吃了宫爆鸡丁'))[0].food_name, '宫保鸡丁');
+  // 表里的名字是更长的词的一部分：是另一道菜，热量留空，不套用「炒蛋」「豆腐」
+  const pork = await meal('午饭吃了一碗米饭和一份回锅肉');
+  assert.deepEqual(pork.map((i) => [i.food_name, i.kcal === null]), [['米饭', false], ['回锅肉', true]]);
+  const cake = await meal('早饭吃了鸡蛋饼、豆浆');
+  assert.deepEqual(cake.map((i) => [i.food_name, i.kcal === null]), [['鸡蛋饼', true], ['豆浆', false]]);
+  // FNDDS 导入的家常菜：有出处，近似匹配写明按什么计
+  const tomato = await meal('午饭吃了一份番茄炒蛋');
+  assert.equal(tomato[0].nutrition_basis.reference, 'fndds:2707229');
+  const mapo = await meal('晚饭吃了麻婆豆腐');
+  assert.match(mapo[0].nutrition_basis.assumption, /按猪肉豆腐炒菜计/);
+  // 十个饺子是十个，不是十份
+  const dumplings = await meal('早饭吃了十个饺子');
+  assert.equal(dumplings[0].estimated_grams, 220);
+});
+
+test('照片记录：体态、训练照片按天存，体态顺手记体重、能找到上一张对比；没有识别服务时饮食照片记成待补', async () => {
+  freshModules();
+  const tmp = fs.mkdtempSync(require('node:os').tmpdir() + '/fit-photo-');
+  process.env.FITCHECK_DB_PATH = path.join(tmp, 'photo.db');
+  const { getDb } = require('../lib/db.ts');
+  const photos = require('../lib/core/photos.ts');
+  const db = getDb();
+  const image = 'data:image/jpeg;base64,' + Buffer.from('fake-jpeg').toString('base64');
+  const first = photos.addDayPhoto({ requestId: 'p1', kind: 'body', image, note: '第一周', weightKg: 73.6 });
+  // 同一个请求再提交一次不重复记
+  assert.equal(photos.addDayPhoto({ requestId: 'p1', kind: 'body', image }), first);
+  const second = photos.addDayPhoto({ requestId: 'p2', kind: 'training', image });
+  const today = photos.dayPhotos(new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP_TZ || 'Asia/Shanghai' }).format(new Date()));
+  assert.deepEqual(today.map((p) => [p.id, p.kind, p.weight]), [[first, 'body', 73.6], [second, 'training', null]]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM body_metrics').get().n, 1);
+  assert.equal(photos.previousBodyPhoto(new Date(Date.now() + 60_000).toISOString()).id, first);
+  assert.throws(() => photos.addDayPhoto({ requestId: 'p3', kind: 'body', image: 'not-an-image' }), /照片格式无效/);
+  assert.ok(photos.deleteDayPhoto(second));
+  // 没有 AI key：饮食照片照样记成一餐，热量待补
+  const parsed = await parseInput('', image, 'photo');
+  assert.equal(parsed.records[0].entry_type, 'meal');
+  assert.equal(parsed.records[0].items[0].kcal ?? null, null);
+  db.close();
+  fs.rmSync(tmp, { recursive: true });
+});

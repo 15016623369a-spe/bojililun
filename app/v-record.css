@@ -5,7 +5,7 @@
 /* 底部只剩导航（原来的「按住说话」一行已去掉，打字和拍照在右上角） */
 .journal-shell.is-record { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
 .is-record .journal-footer { padding-top: 4px; } /* 底色沿用 visual.css 的渐隐（原来写死浅灰，夜间回看某一天时底部有一条浅色带） */
-.hero-word { margin: 6px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+.hero-word { margin: 6px 0 0; font-size: var(--fs-display); font-weight: var(--fw-display); letter-spacing: var(--tr-title); line-height: 1.1; }
 .is-record .big-date-hero { margin: 8px 0 24px; }
 
 /* ---------- 时间刻度 ---------- */
@@ -333,7 +333,7 @@
    今天：大标题「今天」加一行小字；不放条形码时间轴，空的一天也不放大灰卡，大号话筒放中间。
    回看某一天（is-past）保持原版式。 */
 .record-hero { margin: 2px 0 18px; }
-.record-hero .hero-word { margin: 0; font-size: 34px; letter-spacing: -.01em; }
+.record-hero .hero-word { margin: 0; font-size: var(--fs-display); letter-spacing: var(--tr-title); }
 .record-hero-sub { margin: 6px 0 0; font-size: 14px; color: var(--gray-1); }
 .record-hero-sub b { font: 600 14px var(--font-num); color: var(--ink-0); }
 /* 条形码时间轴整页去掉（今天和回看某一天都不放，11 月 25 日用户要求）；记录卡左右滑动和下面的圆点照常 */
@@ -598,3 +598,306 @@ html[data-theme="dark"] .macro-mini-seg button.on { background: #ecebe6; color: 
 html[data-theme="dark"] .macro-cancel-btn { background: rgb(255 255 255 / 11%); color: #eeefea; }
 .macro-save-btn { flex: 1; height: 46px; border: 0; border-radius: 999px; background: var(--ink-0); color: var(--paper, #f5f5f2); font-size: 15px; font-weight: 700; }
 html[data-theme="dark"] .macro-save-btn { background: #ecebe6; color: #151613; }
+
+
+/* ---------- 11 月 30 日：记录卡恢复正方形（同回顾小块），正反两面重新排字 ----------
+   11 月 29 日的「收紧版式」把卡片改成了随内容长短的矮长方形，这里改回用户定的正方形：
+   两列、间隔 22、圆角同回顾小块；正反两面都铺满整块，翻面时块的大小不变。
+   正面：类别 + 时间 / 标题 / 底部大号读数 + 一行摘要。
+   背面：类别 · 时间 + 编辑 / 明细几行 / 细线下的粗体合计。 */
+.is-record .deck.deck-grid { gap: 22px; margin: 22px 2px 0; }
+.is-record .deck-grid .deck-card {
+  aspect-ratio: 1; min-height: 0; height: auto;
+  border-radius: var(--tile-r, 22px);
+  container-type: inline-size;
+}
+.is-record .deck-grid .deck-card:not(.empty) > .deck-face { position: absolute; inset: 0; height: auto; }
+.is-record .deck-grid .deck-card.empty { aspect-ratio: auto; }
+
+/* 正面 */
+.is-record .deck-grid .deck-card-body { display: flex; flex-direction: column; padding: 15px 16px 14px; }
+.is-record .deck-grid .deck-card .deck-kind { gap: 6px; min-height: 18px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: rgb(var(--dk-fg-rgb, 21 22 19) / 66%); }
+.is-record .deck-grid .deck-card .deck-kind .icon { width: 15px; height: 15px; }
+.is-record .deck-grid .deck-card .deck-time { font: 600 12.5px var(--font-num); color: rgb(var(--dk-fg-rgb, 21 22 19) / 52%); }
+.is-record .deck-grid .deck-card strong { margin-top: 9px; font-size: 15px; font-weight: 700; line-height: 1.32; letter-spacing: -.005em; -webkit-line-clamp: 2; }
+.is-record .deck-grid .deck-card .big-num {
+  margin: auto 0 0; padding: 0;
+  font: 700 clamp(26px, 21cqw, 34px)/1 var(--font-num); letter-spacing: -.035em; font-variant-numeric: tabular-nums;
+}
+.is-record .deck-grid .deck-card .big-num.is-time { font-size: clamp(24px, 18cqw, 30px); }
+.is-record .deck-grid .deck-card .deck-approx { margin-right: 1px; font-size: .55em; font-weight: 600; opacity: .5; vertical-align: .18em; }
+.is-record .deck-grid .deck-card .deck-unit { margin-left: 3px; font-size: 13px; font-weight: 600; letter-spacing: 0; opacity: .55; }
+.is-record .deck-grid .deck-card small { margin-top: 6px; font: 600 12px/1.3 var(--font-num); color: rgb(var(--dk-fg-rgb, 21 22 19) / 58%); -webkit-line-clamp: 1; }
+.is-record .deck-grid .deck-card .deck-pending { margin-left: auto; }
+
+/* 背面 */
+.is-record .deck-grid .deck-back { display: flex; flex-direction: column; padding: 13px 14px 13px 16px; }
+.is-record .deck-grid .deck-back-head { min-height: 26px; margin: 0; }
+.is-record .deck-grid .deck-back-kind { font: 600 12.5px var(--font-num); color: rgb(var(--dk-fg-rgb, 21 22 19) / 58%); }
+.is-record .deck-grid .deck-back-edit { height: 26px; padding: 0 11px; display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 650; background: rgb(var(--dk-fg-rgb, 21 22 19) / 10%); }
+.is-record .deck-grid .deck-back-rows { flex: 1; align-content: start; gap: 7px; margin: 9px 0 0; min-height: 0; overflow: hidden; }
+.is-record .deck-grid .deck-back-rows li { font-size: 12.5px; line-height: 1.25; }
+.is-record .deck-grid .deck-back-rows li span { font-weight: 600; color: var(--ink-0); }
+.is-record .deck-grid .deck-back-rows li b { font: 650 12px var(--font-num); color: rgb(var(--dk-fg-rgb, 21 22 19) / 62%); }
+/* 训练：一个动作两行，名字在上（粗）、组次在下（小号数字） */
+.is-record .deck-grid .deck-back-rows.stack li { display: grid; gap: 2px; }
+.is-record .deck-grid .deck-back-rows.stack li span { font-size: 13px; font-weight: 650; }
+.is-record .deck-grid .deck-back-rows.stack li b { max-width: 100%; font: 600 11.5px var(--font-num); color: rgb(var(--dk-fg-rgb, 21 22 19) / 58%); }
+.is-record .deck-grid .deck-back-rows li.more span { font-size: 11.5px; font-weight: 600; color: rgb(var(--dk-fg-rgb, 21 22 19) / 50%); }
+/* 合计：细线 + 一排粗体数字 */
+.deck-back-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgb(var(--dk-fg-rgb, 21 22 19) / 12%); }
+.deck-back-total > span { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.deck-back-total i { margin-right: 3px; font-style: normal; font-size: 11.5px; font-weight: 600; color: rgb(var(--dk-fg-rgb, 21 22 19) / 58%); }
+.deck-back-total b { font: 700 17px/1 var(--font-num); letter-spacing: -.02em; color: var(--ink-0); }
+.deck-back-total small { margin-left: 2px; font-size: 11px; font-weight: 600; color: rgb(var(--dk-fg-rgb, 21 22 19) / 58%); }
+.is-record .deck-grid .deck-back-big { margin-top: auto; padding: 0; font: 700 clamp(28px, 22cqw, 36px)/1 var(--font-num); letter-spacing: -.035em; }
+.deck-back-note { margin: 6px 0 0; font-size: 12px; color: rgb(var(--dk-fg-rgb, 21 22 19) / 58%); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html[data-theme="dark"] .is-record .deck-grid .deck-card .deck-kind { color: rgb(238 239 234 / 72%); }
+/* 手机上一块约 150：标题只留一行，给底部读数留出呼吸；平板上块更大，标题放两行 */
+@container (max-width: 190px) {
+  .is-record .deck-grid .deck-card strong { -webkit-line-clamp: 1; }
+}
+.is-record .deck-grid .deck-back-kind { display: inline-flex; align-items: center; gap: 6px; }
+.is-record .deck-grid .deck-back-rows { gap: 6px; margin-top: 8px; }
+.is-record .deck-grid .deck-back-rows li b { flex: none; }
+.is-record .deck-grid .deck-back-rows { gap: 5px; }
+.is-record .deck-grid .deck-back-rows li { line-height: 1.2; }
+.is-record .deck-grid .deck-back .deck-back-total { margin-top: 6px; padding-top: 7px; line-height: 1; }
+.is-record .deck-grid .deck-back-rows li :is(span, b) { line-height: 1.2; }
+.deck-back-total :is(span, i, small) { line-height: 1; }
+
+
+/* ---------- 11 月 30 日：记录卡的视觉身份 ----------
+   同回顾的冷银灰数据块：大面积中性，种类只用一个小方点和右边的「数据脊」表达
+   （训练一组一格；饮食按蛋白、碳水、脂肪的热量占比分三段，配色同回顾的三大营养）。
+   文字靠左、读数压在左下，脊靠右，形成不对称的版面。
+   按住：卡片朝手指方向微倾、缩一点，松手弹回；刚记下的卡弹进来、读数从 0 数上去；进页面时数据脊长出来一次。 */
+.is-record .deck-grid .deck-card:not(.empty) {
+  background: linear-gradient(180deg, #e9eae6, #dddeda);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), inset 0 0 0 1px rgb(21 22 19 / 5%), 0 12px 24px -16px rgb(0 0 0 / 30%);
+  color: var(--ink-0);
+  transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(var(--press, 1));
+  transition: transform .6s var(--spring-bounce), opacity .25s ease, box-shadow .3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.is-record .deck-grid .deck-card[data-pressed] { --press: .965; transition-duration: .16s, .25s, .3s; transition-timing-function: var(--ease-out); box-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), inset 0 0 0 1px rgb(21 22 19 / 6%), 0 6px 14px -10px rgb(0 0 0 / 30%); }
+.is-record .deck-grid .deck-card-body:active { transform: none; }
+.is-record .deck-grid .deck-card[data-fresh] { animation: deck-arrive .75s var(--spring-bounce) both; }
+@keyframes deck-arrive { from { opacity: 0; transform: perspective(700px) translateY(16px) scale(.86); } }
+
+.deck-card { --kind: var(--gray-2); }
+.deck-card.training { --kind: var(--kind-training); }
+.deck-card.meal { --kind: var(--kind-meal); }
+.deck-card.weight { --kind: var(--kind-weight); }
+.deck-card.note { --kind: var(--lilac); }
+.deck-dot { flex: none; width: 8px; height: 8px; border-radius: 2.5px; background: var(--kind); }
+.deck-card.training .deck-dot { box-shadow: inset 0 0 0 1px rgb(120 115 0 / 35%); }
+
+/* 字阶：类别 / 标题 / 读数 / 摘要，同 globals.css 的 --fs-* */
+.is-record .deck-grid .deck-card:not(.empty) .deck-card-body { padding: 15px 34px 14px 16px; }
+.is-record .deck-grid .deck-card .deck-kind { gap: 7px; margin-right: -18px; font-size: var(--fs-label); font-weight: 600; color: rgb(var(--dk-fg-rgb, 21 22 19) / 62%); }
+.is-record .deck-grid .deck-card .deck-kind-label { gap: 7px; }
+.is-record .deck-grid .deck-card strong { margin-top: 10px; font-size: var(--fs-headline); letter-spacing: var(--tr-title); }
+.is-record .deck-grid .deck-card .big-num { letter-spacing: var(--tr-num); font-size: clamp(26px, 21cqw, var(--num-l)); }
+.is-record .deck-grid .deck-card small { font-size: 12px; }
+
+/* 数据脊 */
+.deck-spine {
+  position: absolute; z-index: 2; right: 14px; top: 44px; bottom: 15px; width: 5px;
+  display: flex; flex-direction: column-reverse; gap: 2px; pointer-events: none;
+}
+.deck-spine i { flex-basis: 0; min-height: 2px; border-radius: 2px; transform-origin: 50% 100%; animation: spine-grow .7s var(--spring) calc(140ms + var(--i) * 26ms) both; }
+.deck-spine[data-tone="sets"] i { background: var(--lemon); box-shadow: inset 0 0 0 .5px rgb(120 115 0 / 45%); }
+.deck-spine[data-tone="macro"] i:nth-child(1) { background: var(--ink-0); }
+.deck-spine[data-tone="macro"] i:nth-child(2) { background: #c9c43a; }
+.deck-spine[data-tone="macro"] i:nth-child(3) { background: var(--lilac); }
+@keyframes spine-grow { from { transform: scaleY(0); } }
+.deck-card[data-flipped] .deck-spine { display: none; }
+
+/* 夜间：同回顾的深色小组件 */
+html[data-theme="dark"] .is-record .deck-grid .deck-card:not(.empty) { background: #1d1e21; box-shadow: none; }
+html[data-theme="dark"] .is-record .deck-grid .deck-card.training .deck-kind::after { content: none; }
+html[data-theme="dark"] .deck-spine[data-tone="macro"] i:nth-child(1) { background: #ecebe6; }
+html[data-theme="dark"] .deck-spine[data-tone="macro"] i:nth-child(2) { background: var(--lemon); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-spine i, .is-record .deck-grid .deck-card[data-fresh] { animation: none; }
+  .is-record .deck-grid .deck-card:not(.empty) { transition: none; }
+}
+
+
+/* ---------- 11 月 30 日：训练卡的底色随容量和运动消耗变化（口径同回顾） ----------
+   磨砂玻璃：半透明底 + 背景模糊 + 上沿一道高光；底下两团很淡的光——
+   左下是容量（回顾里容量用柠檬黄，这里压成麦色），右上是运动消耗（回顾里消耗用珊瑚，这里压成杏色）。
+   浓淡由 --gv / --gb（0–1，饱和曲线）决定，最淡和最浓只差一点透明度，颜色不变，所以不会花。 */
+.is-record .deck-grid .deck-card:not(.empty) {
+  --frost: rgb(var(--dk-surface-rgb, 236 237 233) / 62%);
+  background:
+    linear-gradient(180deg, rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 46%)) 0, rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 10%)) 46%, transparent 100%),
+    var(--frost);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 90%)), inset 0 0 0 .5px rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 70%)), 0 14px 28px -20px rgb(21 22 19 / 32%);
+}
+.is-record .deck-grid .deck-card.training:not(.empty) {
+  --gv: 0; --gb: 0;
+  background:
+    linear-gradient(180deg, rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 46%)) 0, rgb(var(--dk-lift-rgb, 255 255 255) / calc(var(--dk-lift-k, 1) * 8%)) 50%, transparent 100%),
+    radial-gradient(150% 115% at 0% 100%, hsl(46 52% 64% / calc(.08 + .82 * var(--gv))) 0, hsl(46 52% 64% / 0) 76%),
+    radial-gradient(125% 105% at 100% 0%, hsl(17 56% 71% / calc(.04 + .74 * var(--gb))) 0, hsl(17 56% 71% / 0) 74%),
+    var(--frost);
+}
+/* 底色已经说明是训练：数据脊和方点收成墨色淡线，不再和底色抢 */
+.is-record .deck-grid .deck-card.training .deck-spine[data-tone="sets"] i { background: rgb(var(--dk-fg-rgb, 21 22 19) / 24%); box-shadow: none; }
+.is-record .deck-grid .deck-card.training .deck-dot { background: hsl(50 48% 56%); box-shadow: none; }
+/* 饮食卡同样是磨砂玻璃，三大营养的脊色压低饱和 */
+.deck-spine[data-tone="macro"] i:nth-child(1) { background: rgb(var(--dk-fg-rgb, 21 22 19) / 72%); }
+.deck-spine[data-tone="macro"] i:nth-child(2) { background: hsl(55 34% 55%); }
+.deck-spine[data-tone="macro"] i:nth-child(3) { background: hsl(255 38% 76%); }
+
+html[data-theme="dark"] .is-record .deck-grid .deck-card:not(.empty) { --frost: rgb(29 31 35 / 66%); }
+html[data-theme="dark"] .is-record .deck-grid .deck-card.training:not(.empty) {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 7%) 0, transparent 50%),
+    radial-gradient(150% 115% at 0% 100%, hsl(48 34% 44% / calc(.08 + .74 * var(--gv))) 0, hsl(48 34% 44% / 0) 76%),
+    radial-gradient(125% 105% at 100% 0%, hsl(16 38% 48% / calc(.05 + .66 * var(--gb))) 0, hsl(16 38% 48% / 0) 74%),
+    var(--frost);
+}
+html[data-theme="dark"] .deck-spine[data-tone="macro"] i:nth-child(1) { background: rgb(238 239 234 / 70%); }
+html[data-theme="dark"] .deck-spine[data-tone="macro"] i:nth-child(2) { background: hsl(55 30% 52%); }
+html[data-theme="dark"] .deck-spine[data-tone="macro"] i:nth-child(3) { background: hsl(255 30% 66%); }
+/* 自定义背景：玻璃更通透，背景图透得出来 */
+.journal-shell[data-backdrop].is-record .deck-grid .deck-card:not(.empty) { --frost: rgb(var(--dk-surface-rgb, 240 240 237) / 34%); }
+html[data-theme="dark"] .journal-shell[data-backdrop].is-record .deck-grid .deck-card:not(.empty) { --frost: rgb(24 26 29 / 52%); }
+
+/* 训练卡不放数据脊（底色已经说明强度）：文字区回到两边等宽的边距 */
+.is-record .deck-grid .deck-card.training:not(.empty) .deck-card-body { padding-right: 16px; }
+.is-record .deck-grid .deck-card.training .deck-kind { margin-right: 0; }
+
+
+/* ---------- 11 月 30 日：照片记录 ----------
+   体态、训练照片和其他记录一样是时间线上的方块，整块是照片，左上一枚毛玻璃小签；
+   带图的饮食卡用照片做底，上半压一层淡淡的暗，下半是磨砂玻璃放读数。
+   种类点：饮食珊瑚、体态雾蓝、训练麦色。 */
+.deck-card[data-tone="body"] { --kind: var(--kind-weight); }
+.deck-card[data-tone="training"] { --kind: hsl(48 52% 62%); }
+
+.is-record .deck-grid .deck-card.photo:not(.empty) { background: #d9dad6; overflow: hidden; }
+.deck-photo { position: absolute; inset: 0; display: block; padding: 0; border: 0; border-radius: inherit; overflow: hidden; background: none; cursor: zoom-in; }
+.deck-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: scale .8s var(--spring); }
+.deck-card.photo[data-pressed] .deck-photo img { scale: 1.04; }
+.deck-photo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 45%), inset 0 1px 0 rgb(255 255 255 / 40%); pointer-events: none; }
+.deck-photo-tag, .deck-photo-cmp, .deck-photo-note {
+  position: absolute; display: inline-flex; align-items: center; gap: 6px;
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+}
+.deck-photo-tag { top: 10px; left: 10px; height: 26px; padding: 0 10px 0 9px; border-radius: 999px; background: rgb(18 19 17 / 34%); color: #fff; font-size: 12px; font-weight: 650; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 22%); }
+.deck-photo-tag time { margin-left: 2px; font: 600 12px var(--font-num); font-variant-numeric: tabular-nums; opacity: .78; }
+.deck-photo-tag .deck-dot { width: 7px; height: 7px; border-radius: 2px; }
+.deck-photo-cmp { top: 10px; right: 10px; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: rgb(18 19 17 / 34%); color: #fff; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 22%); }
+.deck-photo-note { left: 8px; right: 8px; bottom: 8px; display: block; padding: 7px 10px; border-radius: 14px; background: rgb(244 244 241 / 62%); color: #151613; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%); }
+
+/* 带图的饮食卡 */
+.deck-face.has-photo { isolation: isolate; color: #151613; }
+.deck-photo-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.deck-face.has-photo::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(10 11 10 / 46%) 0, rgb(10 11 10 / 12%) 34%, transparent 50%); pointer-events: none; }
+.deck-face.has-photo::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 56%; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgb(242 242 239 / 0%) 0, rgb(242 242 239 / 70%) 38%, rgb(242 242 239 / 86%) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 34%); mask-image: linear-gradient(180deg, transparent 0, #000 34%);
+}
+.is-record .deck-grid .deck-card .deck-face.has-photo .deck-kind,
+.is-record .deck-grid .deck-card .deck-face.has-photo .deck-time,
+.is-record .deck-grid .deck-card .deck-face.has-photo strong { color: #fff; text-shadow: 0 1px 8px rgb(0 0 0 / 30%); }
+.deck-back-edit.is-photo { margin-left: auto; margin-right: 6px; }
+
+/* ---------- 拍一张 ---------- */
+.photo-sheet .fc-sheet { padding-top: 8px; }
+.photo-sheet-frame { position: relative; margin: 6px 0 14px; height: min(40vh, 340px); overflow: hidden; border-radius: 22px; background: #d9dad6; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 50%), 0 18px 36px -26px rgb(21 22 19 / 50%); }
+.photo-sheet-frame img { width: 100%; height: 100%; object-fit: cover; display: block; animation: photo-in .6s var(--spring) both; }
+@keyframes photo-in { from { scale: 1.06; opacity: .4; } }
+/* 右下角日期戳：胶片相机的时间水印，用等宽数字 */
+.photo-sheet-frame figcaption { position: absolute; right: 14px; bottom: 12px; font: 600 14px var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: .08em; color: #f3c56d; text-shadow: 0 0 6px rgb(240 120 40 / 55%), 0 1px 2px rgb(0 0 0 / 40%); }
+.photo-sheet-swap { position: absolute; top: 12px; right: 12px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: rgb(18 19 17 / 36%); color: #fff; font-size: 12.5px; font-weight: 650; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.photo-sheet-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.photo-sheet-kinds button { --kind: var(--kind-meal); display: grid; justify-items: start; gap: 2px; padding: 11px 12px; border: 0; border-radius: 16px; background: rgb(var(--dk-fg-rgb, 21 22 19) / 6%); color: var(--ink-0); text-align: left; transition: background-color .3s var(--ease-out), color .3s, scale .45s var(--spring-bounce); }
+.photo-sheet-kinds button[data-kind="body"] { --kind: var(--kind-weight); }
+.photo-sheet-kinds button[data-kind="training"] { --kind: hsl(48 52% 62%); }
+.photo-sheet-kinds button:active { scale: .96; transition-duration: .1s; }
+.photo-sheet-kinds i { width: 8px; height: 8px; margin-bottom: 4px; border-radius: 2.5px; background: var(--kind); }
+.photo-sheet-kinds b { font-size: var(--fs-headline); font-weight: 700; }
+.photo-sheet-kinds small { font-size: 11.5px; color: var(--gray-1); }
+.photo-sheet-kinds button[aria-checked="true"] { background: var(--dk-fill, var(--ink-0)); color: #f1f2ee; }
+.photo-sheet-kinds button[aria-checked="true"] small { color: rgb(241 242 238 / 62%); }
+html[data-theme="dark"] .photo-sheet-kinds button[aria-checked="true"] { background: #ecebe6; color: #151613; }
+html[data-theme="dark"] .photo-sheet-kinds button[aria-checked="true"] small { color: rgb(21 22 19 / 60%); }
+.photo-sheet-weight { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 0 14px; height: 48px; border-radius: 16px; background: rgb(var(--dk-fg-rgb, 21 22 19) / 6%); animation: photo-row .4s var(--spring) both; }
+@keyframes photo-row { from { opacity: 0; translate: 0 -6px; } }
+.photo-sheet-weight span { flex: 1; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.photo-sheet-weight input { width: 5em; border: 0; background: none; font: 700 20px var(--font-num); text-align: right; color: var(--ink-0); outline: none; }
+.photo-sheet-weight em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--gray-1); }
+.photo-sheet-note { min-height: 64px; }
+
+/* ---------- 看照片 ---------- */
+.pv { position: fixed; inset: 0; z-index: 140; display: grid; grid-template-rows: auto 1fr auto; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px); color: #f4f5f1; }
+/* 淡入淡出只动底色和内容，不动整层的 opacity：父层半透明会让背景模糊失效 */
+.pv > :not(.pv-scrim) { animation: pv-in .32s var(--ease-out) both; }
+.pv[data-closing] > :not(.pv-scrim) { animation: pv-out .22s ease both; }
+@keyframes pv-in { from { opacity: 0; } }
+@keyframes pv-out { to { opacity: 0; } }
+.pv-scrim { position: absolute; inset: 0; z-index: -1; background: rgb(10 11 12 / 88%); -webkit-backdrop-filter: blur(28px) saturate(1.2); backdrop-filter: blur(28px) saturate(1.2); animation: pv-dim .32s var(--ease-out) both; }
+.pv[data-closing] .pv-scrim { animation: pv-undim .22s ease both; }
+@keyframes pv-dim { from { background-color: rgb(10 11 12 / 0%); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+@keyframes pv-undim { to { background-color: rgb(10 11 12 / 0%); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+.pv-bar { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 22px; background: rgb(255 255 255 / 8%); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); box-shadow: inset 0 .5px 0 rgb(255 255 255 / 18%); }
+.pv-kind { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 650; }
+.pv-kind i { width: 8px; height: 8px; border-radius: 2.5px; background: var(--kind-meal); }
+.pv-kind[data-tone="body"] i { background: var(--kind-weight); }
+.pv-kind[data-tone="training"] i { background: hsl(48 52% 62%); }
+.pv-when, .pv-count { font: 600 13px var(--font-num); font-variant-numeric: tabular-nums; color: rgb(244 245 241 / 62%); }
+.pv-close { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 12%); color: #fff; transition: scale .4s var(--spring-bounce); }
+.pv-close:active { scale: .9; }
+.pv-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 14px 0; touch-action: pan-y; }
+.pv-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 20px; box-shadow: 0 30px 60px -30px rgb(0 0 0 / 80%); animation: pv-pop .55s var(--spring) both; transition: translate .35s var(--spring); user-select: none; -webkit-user-drag: none; }
+@keyframes pv-pop { from { scale: .94; opacity: 0; } }
+.pv-nav { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 14%); color: #fff; font-size: 24px; line-height: 1; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.pv-nav.is-prev { left: 4px; }
+.pv-nav.is-next { right: 4px; }
+.pv-compare { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-height: 100%; animation: pv-pop .5s var(--spring) both; }
+.pv-compare figure { margin: 0; display: grid; gap: 8px; }
+.pv-compare img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; }
+.pv-compare figcaption { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; }
+.pv-compare figcaption b { font: 700 17px var(--font-num); }
+.pv-compare figcaption span { font: 600 13px var(--font-num); color: rgb(244 245 241 / 70%); }
+.pv-delta { position: absolute; left: 50%; top: 14px; translate: -50% 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgb(18 19 17 / 46%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 600 12.5px var(--font-num); white-space: nowrap; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 20%); }
+.pv-delta b { font: 700 15px var(--font-num); }
+.pv-bottom { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+.pv-bottom:not(:has(.pv-text, .pv-error, .pv-actions > *)) { display: none; }
+.pv-text b { display: block; font-size: 16px; font-weight: 700; }
+.pv-text p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: rgb(244 245 241 / 82%); }
+.pv-error { margin: 0; font-size: 13px; color: #ff9a8b; }
+.pv-actions { display: flex; align-items: center; gap: 8px; }
+.pv-actions:empty { display: none; }
+.pv-actions > span { flex: 1; font-size: 14px; }
+.pv-actions button { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 14%); color: #fff; font-size: 14px; font-weight: 650; transition: scale .4s var(--spring-bounce), background-color .25s; }
+.pv-actions button:active { scale: .94; }
+.pv-actions button.is-on { background: #f1f2ee; color: #151613; }
+.pv-actions button.is-quiet { margin-left: auto; background: none; color: rgb(244 245 241 / 70%); }
+.pv-actions button.is-danger { background: var(--coral); }
+
+html[data-theme="dark"] .deck-face.has-photo::after { background: linear-gradient(180deg, rgb(24 26 29 / 0%) 0, rgb(24 26 29 / 72%) 38%, rgb(24 26 29 / 88%) 100%); }
+html[data-theme="dark"] .deck-face.has-photo { color: #eeefea; }
+html[data-theme="dark"] .deck-photo-note { background: rgb(24 26 29 / 62%); color: #eeefea; }
+@media (prefers-reduced-motion: reduce) { .pv > *, .pv-img, .pv-compare, .photo-sheet-frame img, .photo-sheet-weight { animation: none; } }
+/* 照片上的「待补」角标：深色玻璃，白字，照片上也看得清 */
+.deck-face.has-photo .deck-pending { background: rgb(18 19 17 / 40%) !important; color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.deck-face.has-photo .deck-pending::before { background: #ff8a78; }
+.is-record .deck-grid .deck-card .big-num.is-pending { font-size: 17px; font-weight: 650; letter-spacing: 0; color: rgb(var(--dk-fg-rgb, 21 22 19) / 52%); }
+.deck-face.has-photo .big-num.is-pending { color: rgb(21 22 19 / 58%); }
+/* 体重输入：去掉浏览器自带的上下箭头和黑框，聚焦时整行描一圈淡边 */
+.photo-sheet-weight input { -moz-appearance: textfield; appearance: textfield; }
+.photo-sheet-weight input::-webkit-inner-spin-button, .photo-sheet-weight input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.photo-sheet-weight input:focus { outline: none; box-shadow: none; }
+.photo-sheet-weight:focus-within { box-shadow: inset 0 0 0 1.5px rgb(var(--dk-fg-rgb, 21 22 19) / 22%); }

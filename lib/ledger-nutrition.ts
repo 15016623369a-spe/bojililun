@@ -20,11 +20,13 @@ type Food = Required<Nutrition> & {
   refuse: number | null;
 };
 const foods: Record<string, Food> = snapshot.foods as Record<string, Food>;
-const families = Object.values(snapshot.families) as [
+// [别名, 生的出处, 熟的出处, 废弃率出处, 近似匹配说明？]：常见菜品见 data/dish-families.json
+const families = Object.values(snapshot.families) as unknown as [
   string[],
   string | null,
   string | null,
   string | null,
+  string?,
 ][];
 const normalized = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s/g, '');
 const keys = ['kcal', 'protein_g', 'carbs_g', 'fat_g'] as const;
@@ -36,10 +38,10 @@ function lookup(name: string, state: FoodState) {
     .replace(/(?:带骨|帶骨|去骨|无骨|無骨)$/, '');
   const family = families.find(([aliases]) => aliases.some((a) => normalized(a) === key));
   if (family) {
-    const [, raw, cooked, refuse] = family;
+    const [, raw, cooked, refuse, basis] = family;
     const reference = state === 'raw' ? raw : state === 'cooked' ? cooked : (cooked ?? raw);
     return reference
-      ? { reference, food: foods[reference], refuse: refuse ? foods[refuse].refuse : null }
+      ? { reference, food: foods[reference], refuse: refuse ? foods[refuse].refuse : null, basis: basis ?? null }
       : null;
   }
   const matches = Object.entries(foods).filter(
@@ -48,18 +50,20 @@ function lookup(name: string, state: FoodState) {
   );
   if (matches.length !== 1) return null;
   const [reference, food] = matches[0];
-  return { reference, food, refuse: food.refuse };
+  return { reference, food, refuse: food.refuse, basis: null };
 }
 
 function localNutrition(item: Item, input: NutritionEdit): Item | null {
   const match = lookup(item.food_name, input.food_state);
   if (!match || input.measured_grams == null) return null;
-  const { reference, food, refuse } = match;
+  const { reference, food, refuse, basis: dishBasis } = match;
   // The same refuse ratio across raw and cooked weights is an approximation.
   const discard = input.weight_basis === 'bone_in' ? (refuse && refuse > 0 ? refuse : 30) : 0;
   const grams = input.measured_grams * (1 - discard / 100);
   const state = food.state === 'raw' ? '生重' : food.state === 'cooked' ? '熟重' : '称量重';
   const assumption = [
+    // 数据源里没有完全同名的菜时，写明按哪道成品算
+    dishBasis,
     discard
       ? `带骨 ${input.measured_grams} g，按 ${discard}% 不可食部分折算${refuse ? '' : '（默认估计）'}`
       : input.weight_basis === 'unknown'

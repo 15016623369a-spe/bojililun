@@ -7,7 +7,7 @@ import type { SculptureVariant } from '@/lib/sculpture-groups';
 import { muscleLabel } from '../StatsBodyMap';
 import Icon from '../ui/Icon';
 import { Bars, CalloutMap, CountUp, DotCols, LineChart, Matrix, PickPlot, Rank, Xl, gapFor } from './charts';
-import { RANGE_WORD, STATS_PERIOD, avg, bucketsOf, changePill, fmt, haptic, present, previousDays, short, sum, weekday } from './wall-utils';
+import { RANGE_WORD, STATS_PERIOD, avg, bucketsOf, burnPerDay, changePill, fmt, haptic, present, previousDays, short, sum, weekday } from './wall-utils';
 
 export type SheetId = 'volume' | 'weight' | 'food' | 'macro' | 'deficit' | 'metab' | 'pr' | 'body' | 'energy';
 export const SHEET_TITLE: Record<SheetId, string> = {
@@ -379,10 +379,11 @@ function EnergySheet({ data, range }: P) {
   const [picked, setPicked] = usePicked(range);
   const intake = b.map((x) => { const l = x.days.filter((d) => d.kcal !== null); return l.length ? Math.round(avg(l.map((d) => d.kcal!))) : null; });
   const parts = b.map((x) => { const l = x.days.filter((d) => d.kcal !== null); return l.length ? [avg(l.map((d) => (d.protein ?? 0) * 4)), avg(l.map((d) => (d.carbs ?? 0) * 4)), avg(l.map((d) => (d.fat ?? 0) * 9))] : [0, 0, 0]; });
-  const burn = b.map((x) => Math.round(avg(x.days.map((d) => d.burn))));
+  const burn = b.map((x) => Math.round(x.days.length === 1 ? x.days[0].burn : burnPerDay(x.days)));
   const days = windowDays(data.days, range);
   const logged = present(days.map((d) => d.kcal));
-  const burnTotal = sum(days.map((d) => d.burn));
+  // 摄入按记了饮食的日子平均（没记不等于没吃）；运动消耗按这段时间的每一天平均（没练就是没有额外消耗）。两个都是「每天」
+  const burnDaily = Math.round(burnPerDay(days));
   const n = b.length;
   const max = Math.max(1, ...present(intake)) * 1.08;
   const sel = picked ?? n - 1;
@@ -390,7 +391,7 @@ function EnergySheet({ data, range }: P) {
   return <>
     <Big label={picked === null ? `${RANGE_WORD[range]}日均摄入` : intake[picked] === null ? `${b[picked].pick} · 没记饮食` : `${b[picked].pick} 摄入`}
       value={picked === null ? avgIn : intake[picked]} unit="kcal" tone="coral"
-      pill={picked === null ? `运动消耗约 ${fmt(burnTotal)}` : burn[picked] ? `运动消耗约 ${fmt(burn[picked])}` : '没有训练'} />
+      pill={picked === null ? `日均运动约 ${fmt(burnDaily)}` : burn[picked] ? `${range === 'y1' ? '日均运动' : '运动消耗'}约 ${fmt(burn[picked])}` : '没有训练'} />
     <div className="rw-blocks rw-rise" style={rise(2)}>
       <div className="rw-ekey"><span><i style={{ background: E_COLORS[0] }} />蛋白</span><span><i style={{ background: E_COLORS[1] }} />碳水</span><span><i style={{ background: E_COLORS[2] }} />脂肪</span><span><i className="dot" />运动消耗 · 每点约 60 kcal</span></div>
       <div>
@@ -413,7 +414,7 @@ function EnergySheet({ data, range }: P) {
         <Hint>按住左右拖，看{range === 'y1' ? '每个月的日均' : '每一天'}</Hint>
       </div>
     </div>
-    <Stats items={[['日均摄入', avgIn ?? '—', 0, avgIn === null ? undefined : 'kcal'], ['运动合计', burnTotal, 0, 'kcal'], ['日均净摄入', avgIn === null ? '—' : Math.round(avgIn - burnTotal / days.length), 0, avgIn === null ? undefined : 'kcal']]} />
+    <Stats items={[['日均摄入', avgIn ?? '—', 0, avgIn === null ? undefined : 'kcal'], ['日均运动', burnDaily, 0, 'kcal'], ['日均净摄入', avgIn === null ? '—' : avgIn - burnDaily, 0, avgIn === null ? undefined : 'kcal']]} />
     <Note title="怎么看">上方按蛋白、碳水、脂肪折成千卡堆叠；基线以下每个珊瑚点约 60 kcal 运动消耗，按 MET 粗估。运动消耗只作参考，不计入每日总代谢：活动系数里已经包含了训练。</Note>
   </>;
 }
@@ -437,7 +438,7 @@ function FoodSheet({ data, range, period }: P) {
   const scopeLogged = scope.filter((d) => d.kcal !== null);
   const kcal = scopeLogged.length ? Math.round(avg(scopeLogged.map((d) => d.kcal!))) : null;
   const protein = scopeLogged.length ? avg(scopeLogged.map((d) => d.protein ?? 0)) : 0;
-  const burn = scope.length ? sum(scope.map((d) => d.burn)) / scope.length : 0;
+  const burn = sel?.date ? sum(scope.map((d) => d.burn)) : burnPerDay(scope);
   const oneDay = sel?.date ?? null;
   const dayWord = oneDay ? (oneDay === data.today ? '今天' : short(oneDay)) : null;
   const meals = oneDay ? data.mealsByDay[oneDay] ?? [] : [];

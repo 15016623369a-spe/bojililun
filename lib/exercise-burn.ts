@@ -46,3 +46,13 @@ export function dayExerciseBurn(
   }
   return { kcal: Math.round(kcal), minutes };
 }
+
+/**
+ * 一张训练卡的运动消耗，和回顾的 dayExerciseBurn 同一口径：
+ * 训练页那一节（手账卡的时间就是那一节的开始时间）按实际时长算，语音、文字记的按每组 1 分钟算。
+ */
+export function cardExerciseBurn(card: Card, sessions: { id: number; started_at: string }[], bodyWeightKg: number) {
+  const at = Date.parse(card.logged_at);
+  const own = sessions.filter((s) => Date.parse(s.started_at) === at);
+  return dayExerciseBurn(own, own.length ? [] : [card], bodyWeightKg).kcal;
+}

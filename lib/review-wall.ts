@@ -109,6 +109,11 @@ const BAND: Record<GoalKey, [number, number]> = { cut: [400, 1000], maintain: [-
 const e1rm = (weight: number, reps: number) => (reps === 1 ? weight : weight * (1 + reps / 30));
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
+/** 估运动消耗用的体重：和回顾同一个来源（营养资料完整时取「我的」体重，否则按 70 kg） */
+export function exerciseBurnWeight(): number {
+  return readProfile()?.weight ?? 70;
+}
+
 function readProfile(): WallProfile | null {
   const row = getProfileRow();
   if (!row) return null;

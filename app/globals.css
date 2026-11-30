@@ -26,6 +26,26 @@
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --ease-spring: cubic-bezier(.32, 1.25, .4, 1);
 
+  /* 字阶（11 月 30 日）：一套层级给所有页面用。层级靠字号、字重和留白拉开，不靠多一种颜色；
+     数字一律系统字体、等宽、收紧字距，单位小一号、灰一级、紧贴数字 */
+  --fs-display: 34px;   /* 页面大标题：今天、回顾、今日训练（训练首屏的肌群读数另算） */
+  --fw-display: 750;
+  --fs-title: 21px;     /* 块和抽屉的标题 */
+  --fs-headline: 15px;  /* 卡片标题、列表行 */
+  --fs-body: 14px;
+  --fs-label: 12.5px;   /* 类别、时间、读数名称 */
+  --fs-micro: 11px;
+  --num-hero: 52px;     /* 一屏只有一个的主读数 */
+  --num-l: 34px;        /* 数据块读数 */
+  --num-m: 22px;
+  --num-s: 17px;
+  --tr-num: -.035em;
+  --tr-title: -.015em;
+  /* 种类色：只用在一个小方点和数据脊上，大面积保持中性 */
+  --kind-training: var(--lemon);
+  --kind-meal: var(--coral);
+  --kind-weight: var(--mist);
+
   /* 旧变量名保留，映射到新色系 */
   --paper: var(--silver-2);
   --ink: var(--ink-0);

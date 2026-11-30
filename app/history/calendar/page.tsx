@@ -7,6 +7,7 @@ import { getDb } from '@/lib/db';
 import { exportJournal } from '@/lib/export';
 import { humanDate } from '@/lib/date';
 import { addDays, monthDays, shiftMonth, validDate } from '@/lib/period';
+import { photoDays } from '@/lib/core/photos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,8 @@ export default async function CalendarPage({ searchParams }: {
     meal: d.entries.filter((e) => e.entry_type === 'meal').length,
   }]));
   const overview = new Map(ledger.days.map((d) => [d.date, { volume: d.daily_summary.totalVolumeKg, sessions: 0 }]));
+  // 有照片的日子在格子右下角放一张小缩略图（当天第一张体态 / 训练照片）
+  const photos = photoDays(first.date, last.date);
   const dayHref = (date: string) => (date === today ? '/log' : `/log?date=${date}`);
   const period = params.period === 'day' || params.period === 'week' ? params.period : 'month';
   const monthLink = (date: string) => `/history/calendar?date=${date}&period=${period}`;
@@ -75,7 +78,7 @@ export default async function CalendarPage({ searchParams }: {
               const dots = dotsFor(date);
               const { training = 0, meal = 0 } = markers.get(date) ?? {};
               const volume = overview.get(date)?.volume ?? 0;
-              const label = [humanDate(date), training || dots ? (volume ? `训练 ${volume} kg` : '有训练') : '', meal ? `${meal} 条饮食` : ''].filter(Boolean).join('，');
+              const label = [humanDate(date), training || dots ? (volume ? `训练 ${volume} kg` : '有训练') : '', meal ? `${meal} 条饮食` : '', photos[date] ? `${photos[date].count} 张照片` : ''].filter(Boolean).join('，');
               return <td key={weekday}>
                 <Link className="dot-day" href={dayHref(date)}
                   data-selected={date === anchor || undefined} data-today={date === today || undefined} data-future={date > today || undefined}
@@ -85,6 +88,8 @@ export default async function CalendarPage({ searchParams }: {
                     {Array.from({ length: 9 }, (_, i) => <i key={i} data-on={i < dots || undefined} />)}
                   </span>
                   {meal > 0 && <span className="dot-day-meal" aria-hidden="true" />}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {photos[date] && <img className="dot-day-photo" src={`/api/photos/${photos[date].id}?v=${encodeURIComponent(photos[date].at)}`} alt="" loading="lazy" />}
                 </Link>
               </td>;
             })}
@@ -98,6 +103,7 @@ export default async function CalendarPage({ searchParams }: {
       <span><i className="key-sel" />选中</span>
       <span><i className="key-today" />今天</span>
       <span><i className="key-meal" />有饮食 {mealDays} 天</span>
+      {Object.keys(photos).length > 0 && <span><i className="key-photo" />有照片 {Object.keys(photos).length} 天</span>}
     </div>
 
     <div className="readouts two">
