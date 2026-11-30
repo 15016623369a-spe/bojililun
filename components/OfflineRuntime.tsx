@@ -15,7 +15,11 @@ export default function OfflineRuntime() {
     const boot = async () => {
       if ('serviceWorker' in navigator) {
         try {
-          await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+          // 开发服务器带 ?dev=1，Service Worker 一律先连网，改完代码刷新就能看到；
+          // updateViaCache: 'none' 让浏览器每次都去取最新的 sw.js
+          const dev = process.env.NODE_ENV !== 'production';
+          const reg = await navigator.serviceWorker.register(dev ? '/sw.js?dev=1' : '/sw.js', { scope: '/', updateViaCache: 'none' });
+          void reg.update().catch(() => {});
         } catch { /* 非信任证书环境下会拒绝注册，设置页会引导安装信任证书 */ }
       }
       if (cancelled || !navigator.onLine) return;
