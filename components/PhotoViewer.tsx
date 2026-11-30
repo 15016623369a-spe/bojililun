@@ -31,7 +31,8 @@ export default function PhotoViewer({ photos, start, onClose, onDeleted }: {
   photos: ViewerPhoto[];
   start: number;
   onClose: () => void;
-  onDeleted: () => void;
+  /** 移除成功：传回这张照片的 key。看图收起之后才调用，免得浏览器后退把旧页面盖回来 */
+  onDeleted: (key: string) => void;
 }) {
   const [index, setIndex] = useState(start);
   const [compare, setCompare] = useState(false);
@@ -41,13 +42,18 @@ export default function PhotoViewer({ photos, start, onClose, onDeleted }: {
   const [closing, setClosing] = useState(false);
   const [dx, setDx] = useState(0);
   const drag = useRef<{ x: number; id: number } | null>(null);
+  const deleted = useRef<string | null>(null);
   const photo = photos[Math.min(index, photos.length - 1)];
 
   const close = useCallback(() => {
     if (closing) return;
     setClosing(true);
-    window.setTimeout(onClose, 220);
-  }, [closing, onClose]);
+    window.setTimeout(() => {
+      onClose();
+      // 后退已经完成（旧页面已还原），这时再去要新的数据
+      if (deleted.current) onDeleted(deleted.current);
+    }, 220);
+  }, [closing, onClose, onDeleted]);
 
   // 打开时压一条历史记录：返回键先收起看图
   useEffect(() => {
@@ -106,7 +112,7 @@ export default function PhotoViewer({ photos, start, onClose, onDeleted }: {
       const res = await fetch(`/api/photos?id=${photo.photoId}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || '没移除成功，再试一次');
       haptic(10);
-      onDeleted();
+      deleted.current = photo.key;
       dismiss();
     } catch (e) {
       setError((e as Error).message);

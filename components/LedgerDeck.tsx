@@ -108,8 +108,10 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
   const [editing, setEditing] = useState<string | null>(null);
   const turning = useRef(false);
   const router = useRouter();
+  // 刚移除的照片先从页面上拿掉，不等服务端刷新回来
+  const [removedPhotos, setRemovedPhotos] = useState<ReadonlySet<string>>(new Set());
   // 这一天所有照片（体态、训练、带图的饮食），点开后左右滑着看
-  const viewerPhotos: ViewerPhoto[] = items.filter((item) => item.photo).map((item) => ({
+  const viewerPhotos: ViewerPhoto[] = items.filter((item) => item.photo && !removedPhotos.has(item.key)).map((item) => ({
     key: item.key, src: item.photo!, time: item.time, date: item.date, note: item.sub || undefined, weight: item.weight,
     photoId: item.photoId, compare: item.compare,
     ...(item.kind === 'photo'
@@ -199,6 +201,7 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
         const back = backOf(item, c);
         const isFlipped = flipped === item.key;
         const fresh = isFresh(item.key);
+        if (removedPhotos.has(item.key)) return null;
         // 体态、训练照片：整块是照片，左上一枚毛玻璃小签，点开看大图
         if (item.kind === 'photo') return <article key={item.key} data-key={item.key} className="deck-card photo" data-tone={item.photoKind}
           data-fresh={fresh || undefined} onPointerDown={press} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}>
@@ -270,7 +273,10 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
     </div>
 
     {viewing !== null && viewerPhotos.length > 0 && <PhotoViewer photos={viewerPhotos} start={viewing}
-      onClose={() => setViewing(null)} onDeleted={() => router.refresh()} />}
+      onClose={() => setViewing(null)} onDeleted={(key) => {
+        setRemovedPhotos((cur) => new Set(cur).add(key));
+        router.refresh();
+      }} />}
 
     {pick && <GlassSheet key={pick.key} origin={origin} historyKey="recordSheet"
       title={pick.title} kicker={`${KIND[pick.kind].label} · ${pick.time}`}
