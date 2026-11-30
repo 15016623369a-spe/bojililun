@@ -620,3 +620,29 @@ test('常见菜按有出处的条目计营养，表外的菜记成待补不丢�
   const dumplings = await meal('早饭吃了十个饺子');
   assert.equal(dumplings[0].estimated_grams, 220);
 });
+
+test('照片记录：体态、训练照片按天存，体态顺手记体重、能找到上一张对比；没有识别服务时饮食照片记成待补', async () => {
+  freshModules();
+  const tmp = fs.mkdtempSync(require('node:os').tmpdir() + '/fit-photo-');
+  process.env.FITCHECK_DB_PATH = path.join(tmp, 'photo.db');
+  const { getDb } = require('../lib/db.ts');
+  const photos = require('../lib/core/photos.ts');
+  const db = getDb();
+  const image = 'data:image/jpeg;base64,' + Buffer.from('fake-jpeg').toString('base64');
+  const first = photos.addDayPhoto({ requestId: 'p1', kind: 'body', image, note: '第一周', weightKg: 73.6 });
+  // 同一个请求再提交一次不重复记
+  assert.equal(photos.addDayPhoto({ requestId: 'p1', kind: 'body', image }), first);
+  const second = photos.addDayPhoto({ requestId: 'p2', kind: 'training', image });
+  const today = photos.dayPhotos(new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP_TZ || 'Asia/Shanghai' }).format(new Date()));
+  assert.deepEqual(today.map((p) => [p.id, p.kind, p.weight]), [[first, 'body', 73.6], [second, 'training', null]]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM body_metrics').get().n, 1);
+  assert.equal(photos.previousBodyPhoto(new Date(Date.now() + 60_000).toISOString()).id, first);
+  assert.throws(() => photos.addDayPhoto({ requestId: 'p3', kind: 'body', image: 'not-an-image' }), /照片格式无效/);
+  assert.ok(photos.deleteDayPhoto(second));
+  // 没有 AI key：饮食照片照样记成一餐，热量待补
+  const parsed = await parseInput('', image, 'photo');
+  assert.equal(parsed.records[0].entry_type, 'meal');
+  assert.equal(parsed.records[0].items[0].kcal ?? null, null);
+  db.close();
+  fs.rmSync(tmp, { recursive: true });
+});

@@ -214,7 +214,17 @@ export async function parseInput(text: string, photo: string | undefined, source
       // Text can still be recorded with the local parser if the provider is unavailable.
     }
   }
-  if (photo) throw Error('照片识别暂不可用，照片已保留，可稍后重试');
+  if (photo) {
+    // 没有识别服务：照片照样记成这一餐。补了一句（「半碗饭」）就按本地食物表解析，没写或认不出就记「这一餐」，热量待补，不编数字
+    const meal: Draft = { ...base, entry_type: 'meal', summary_title: '这一餐', items: [{ food_name: '这一餐', confidence: 'estimated' } as Item] };
+    if (text.trim()) {
+      try {
+        const local = await parseInput(text, undefined, source);
+        if (local.route === 'record' && local.records.some((r) => r.entry_type === 'meal')) return local;
+      } catch { /* 认不出就按待补记 */ }
+    }
+    return { route: 'record', records: [meal] };
+  }
   if (detectIntent(text).intent === 'question') return { route: 'qa', question: text };
   const records: Draft[] = [];
   const number = (v: string) =>

@@ -774,3 +774,130 @@ html[data-theme="dark"] .journal-shell[data-backdrop].is-record .deck-grid .deck
 /* 训练卡不放数据脊（底色已经说明强度）：文字区回到两边等宽的边距 */
 .is-record .deck-grid .deck-card.training:not(.empty) .deck-card-body { padding-right: 16px; }
 .is-record .deck-grid .deck-card.training .deck-kind { margin-right: 0; }
+
+
+/* ---------- 11 月 30 日：照片记录 ----------
+   体态、训练照片和其他记录一样是时间线上的方块，整块是照片，左上一枚毛玻璃小签；
+   带图的饮食卡用照片做底，上半压一层淡淡的暗，下半是磨砂玻璃放读数。
+   种类点：饮食珊瑚、体态雾蓝、训练麦色。 */
+.deck-card[data-tone="body"] { --kind: var(--kind-weight); }
+.deck-card[data-tone="training"] { --kind: hsl(48 52% 62%); }
+
+.is-record .deck-grid .deck-card.photo:not(.empty) { background: #d9dad6; overflow: hidden; }
+.deck-photo { position: absolute; inset: 0; display: block; padding: 0; border: 0; border-radius: inherit; overflow: hidden; background: none; cursor: zoom-in; }
+.deck-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: scale .8s var(--spring); }
+.deck-card.photo[data-pressed] .deck-photo img { scale: 1.04; }
+.deck-photo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 45%), inset 0 1px 0 rgb(255 255 255 / 40%); pointer-events: none; }
+.deck-photo-tag, .deck-photo-cmp, .deck-photo-note {
+  position: absolute; display: inline-flex; align-items: center; gap: 6px;
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+}
+.deck-photo-tag { top: 10px; left: 10px; height: 26px; padding: 0 10px 0 9px; border-radius: 999px; background: rgb(18 19 17 / 34%); color: #fff; font-size: 12px; font-weight: 650; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 22%); }
+.deck-photo-tag time { margin-left: 2px; font: 600 12px var(--font-num); font-variant-numeric: tabular-nums; opacity: .78; }
+.deck-photo-tag .deck-dot { width: 7px; height: 7px; border-radius: 2px; }
+.deck-photo-cmp { top: 10px; right: 10px; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: rgb(18 19 17 / 34%); color: #fff; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 22%); }
+.deck-photo-note { left: 8px; right: 8px; bottom: 8px; display: block; padding: 7px 10px; border-radius: 14px; background: rgb(244 244 241 / 62%); color: #151613; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%); }
+
+/* 带图的饮食卡 */
+.deck-face.has-photo { isolation: isolate; color: #151613; }
+.deck-photo-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.deck-face.has-photo::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(10 11 10 / 46%) 0, rgb(10 11 10 / 12%) 34%, transparent 50%); pointer-events: none; }
+.deck-face.has-photo::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 56%; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgb(242 242 239 / 0%) 0, rgb(242 242 239 / 70%) 38%, rgb(242 242 239 / 86%) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 34%); mask-image: linear-gradient(180deg, transparent 0, #000 34%);
+}
+.is-record .deck-grid .deck-card .deck-face.has-photo .deck-kind,
+.is-record .deck-grid .deck-card .deck-face.has-photo .deck-time,
+.is-record .deck-grid .deck-card .deck-face.has-photo strong { color: #fff; text-shadow: 0 1px 8px rgb(0 0 0 / 30%); }
+.deck-back-edit.is-photo { margin-left: auto; margin-right: 6px; }
+
+/* ---------- 拍一张 ---------- */
+.photo-sheet .fc-sheet { padding-top: 8px; }
+.photo-sheet-frame { position: relative; margin: 6px 0 14px; height: min(40vh, 340px); overflow: hidden; border-radius: 22px; background: #d9dad6; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 50%), 0 18px 36px -26px rgb(21 22 19 / 50%); }
+.photo-sheet-frame img { width: 100%; height: 100%; object-fit: cover; display: block; animation: photo-in .6s var(--spring) both; }
+@keyframes photo-in { from { scale: 1.06; opacity: .4; } }
+/* 右下角日期戳：胶片相机的时间水印，用等宽数字 */
+.photo-sheet-frame figcaption { position: absolute; right: 14px; bottom: 12px; font: 600 14px var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: .08em; color: #f3c56d; text-shadow: 0 0 6px rgb(240 120 40 / 55%), 0 1px 2px rgb(0 0 0 / 40%); }
+.photo-sheet-swap { position: absolute; top: 12px; right: 12px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: rgb(18 19 17 / 36%); color: #fff; font-size: 12.5px; font-weight: 650; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.photo-sheet-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.photo-sheet-kinds button { --kind: var(--kind-meal); display: grid; justify-items: start; gap: 2px; padding: 11px 12px; border: 0; border-radius: 16px; background: rgb(var(--dk-fg-rgb, 21 22 19) / 6%); color: var(--ink-0); text-align: left; transition: background-color .3s var(--ease-out), color .3s, scale .45s var(--spring-bounce); }
+.photo-sheet-kinds button[data-kind="body"] { --kind: var(--kind-weight); }
+.photo-sheet-kinds button[data-kind="training"] { --kind: hsl(48 52% 62%); }
+.photo-sheet-kinds button:active { scale: .96; transition-duration: .1s; }
+.photo-sheet-kinds i { width: 8px; height: 8px; margin-bottom: 4px; border-radius: 2.5px; background: var(--kind); }
+.photo-sheet-kinds b { font-size: var(--fs-headline); font-weight: 700; }
+.photo-sheet-kinds small { font-size: 11.5px; color: var(--gray-1); }
+.photo-sheet-kinds button[aria-checked="true"] { background: var(--dk-fill, var(--ink-0)); color: #f1f2ee; }
+.photo-sheet-kinds button[aria-checked="true"] small { color: rgb(241 242 238 / 62%); }
+html[data-theme="dark"] .photo-sheet-kinds button[aria-checked="true"] { background: #ecebe6; color: #151613; }
+html[data-theme="dark"] .photo-sheet-kinds button[aria-checked="true"] small { color: rgb(21 22 19 / 60%); }
+.photo-sheet-weight { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 0 14px; height: 48px; border-radius: 16px; background: rgb(var(--dk-fg-rgb, 21 22 19) / 6%); animation: photo-row .4s var(--spring) both; }
+@keyframes photo-row { from { opacity: 0; translate: 0 -6px; } }
+.photo-sheet-weight span { flex: 1; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.photo-sheet-weight input { width: 5em; border: 0; background: none; font: 700 20px var(--font-num); text-align: right; color: var(--ink-0); outline: none; }
+.photo-sheet-weight em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--gray-1); }
+.photo-sheet-note { min-height: 64px; }
+
+/* ---------- 看照片 ---------- */
+.pv { position: fixed; inset: 0; z-index: 140; display: grid; grid-template-rows: auto 1fr auto; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px); color: #f4f5f1; }
+/* 淡入淡出只动底色和内容，不动整层的 opacity：父层半透明会让背景模糊失效 */
+.pv > :not(.pv-scrim) { animation: pv-in .32s var(--ease-out) both; }
+.pv[data-closing] > :not(.pv-scrim) { animation: pv-out .22s ease both; }
+@keyframes pv-in { from { opacity: 0; } }
+@keyframes pv-out { to { opacity: 0; } }
+.pv-scrim { position: absolute; inset: 0; z-index: -1; background: rgb(10 11 12 / 88%); -webkit-backdrop-filter: blur(28px) saturate(1.2); backdrop-filter: blur(28px) saturate(1.2); animation: pv-dim .32s var(--ease-out) both; }
+.pv[data-closing] .pv-scrim { animation: pv-undim .22s ease both; }
+@keyframes pv-dim { from { background-color: rgb(10 11 12 / 0%); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+@keyframes pv-undim { to { background-color: rgb(10 11 12 / 0%); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+.pv-bar { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 22px; background: rgb(255 255 255 / 8%); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); box-shadow: inset 0 .5px 0 rgb(255 255 255 / 18%); }
+.pv-kind { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 650; }
+.pv-kind i { width: 8px; height: 8px; border-radius: 2.5px; background: var(--kind-meal); }
+.pv-kind[data-tone="body"] i { background: var(--kind-weight); }
+.pv-kind[data-tone="training"] i { background: hsl(48 52% 62%); }
+.pv-when, .pv-count { font: 600 13px var(--font-num); font-variant-numeric: tabular-nums; color: rgb(244 245 241 / 62%); }
+.pv-close { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 12%); color: #fff; transition: scale .4s var(--spring-bounce); }
+.pv-close:active { scale: .9; }
+.pv-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 14px 0; touch-action: pan-y; }
+.pv-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 20px; box-shadow: 0 30px 60px -30px rgb(0 0 0 / 80%); animation: pv-pop .55s var(--spring) both; transition: translate .35s var(--spring); user-select: none; -webkit-user-drag: none; }
+@keyframes pv-pop { from { scale: .94; opacity: 0; } }
+.pv-nav { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 14%); color: #fff; font-size: 24px; line-height: 1; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.pv-nav.is-prev { left: 4px; }
+.pv-nav.is-next { right: 4px; }
+.pv-compare { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-height: 100%; animation: pv-pop .5s var(--spring) both; }
+.pv-compare figure { margin: 0; display: grid; gap: 8px; }
+.pv-compare img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; }
+.pv-compare figcaption { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; }
+.pv-compare figcaption b { font: 700 17px var(--font-num); }
+.pv-compare figcaption span { font: 600 13px var(--font-num); color: rgb(244 245 241 / 70%); }
+.pv-delta { position: absolute; left: 50%; top: 14px; translate: -50% 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgb(18 19 17 / 46%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 600 12.5px var(--font-num); white-space: nowrap; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 20%); }
+.pv-delta b { font: 700 15px var(--font-num); }
+.pv-bottom { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+.pv-bottom:not(:has(.pv-text, .pv-error, .pv-actions > *)) { display: none; }
+.pv-text b { display: block; font-size: 16px; font-weight: 700; }
+.pv-text p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: rgb(244 245 241 / 82%); }
+.pv-error { margin: 0; font-size: 13px; color: #ff9a8b; }
+.pv-actions { display: flex; align-items: center; gap: 8px; }
+.pv-actions:empty { display: none; }
+.pv-actions > span { flex: 1; font-size: 14px; }
+.pv-actions button { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 14%); color: #fff; font-size: 14px; font-weight: 650; transition: scale .4s var(--spring-bounce), background-color .25s; }
+.pv-actions button:active { scale: .94; }
+.pv-actions button.is-on { background: #f1f2ee; color: #151613; }
+.pv-actions button.is-quiet { margin-left: auto; background: none; color: rgb(244 245 241 / 70%); }
+.pv-actions button.is-danger { background: var(--coral); }
+
+html[data-theme="dark"] .deck-face.has-photo::after { background: linear-gradient(180deg, rgb(24 26 29 / 0%) 0, rgb(24 26 29 / 72%) 38%, rgb(24 26 29 / 88%) 100%); }
+html[data-theme="dark"] .deck-face.has-photo { color: #eeefea; }
+html[data-theme="dark"] .deck-photo-note { background: rgb(24 26 29 / 62%); color: #eeefea; }
+@media (prefers-reduced-motion: reduce) { .pv > *, .pv-img, .pv-compare, .photo-sheet-frame img, .photo-sheet-weight { animation: none; } }
+/* 照片上的「待补」角标：深色玻璃，白字，照片上也看得清 */
+.deck-face.has-photo .deck-pending { background: rgb(18 19 17 / 40%) !important; color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.deck-face.has-photo .deck-pending::before { background: #ff8a78; }
+.is-record .deck-grid .deck-card .big-num.is-pending { font-size: 17px; font-weight: 650; letter-spacing: 0; color: rgb(var(--dk-fg-rgb, 21 22 19) / 52%); }
+.deck-face.has-photo .big-num.is-pending { color: rgb(21 22 19 / 58%); }
+/* 体重输入：去掉浏览器自带的上下箭头和黑框，聚焦时整行描一圈淡边 */
+.photo-sheet-weight input { -moz-appearance: textfield; appearance: textfield; }
+.photo-sheet-weight input::-webkit-inner-spin-button, .photo-sheet-weight input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.photo-sheet-weight input:focus { outline: none; box-shadow: none; }
+.photo-sheet-weight:focus-within { box-shadow: inset 0 0 0 1.5px rgb(var(--dk-fg-rgb, 21 22 19) / 22%); }

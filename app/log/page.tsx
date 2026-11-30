@@ -20,6 +20,7 @@ import { readBackdrop } from '@/lib/core/backdrop';
 import { cardExerciseBurn } from '@/lib/exercise-burn';
 import { exerciseBurnWeight } from '@/lib/review-wall';
 import { daySessions } from '@/lib/core/workout';
+import { PHOTO_KINDS, dayPhotos, previousBodyPhoto } from '@/lib/core/photos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,6 +54,8 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const burnWeight = exerciseBurnWeight();
   const level = (value: number, half: number) => (value > 0 ? value / (value + half) : 0);
 
+  const photos = dayPhotos(today);
+
   const items: DeckItem[] = [
     ...day.entries.map((c): DeckItem => {
       if (c.entry_type === 'meal') {
@@ -77,8 +80,10 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
                 unit: '千卡',
                 approx: totals.hasEstimates,
               }
-            : undefined,
+            // 热量还没有（照片待补、表外的菜）：读数位置写「热量待补」，不拿时间顶上
+            : { value: '热量待补', unit: '', pending: true },
           sub: macros || fallbackSub,
+          photo: c.has_photo ? `/api/ledger/photo/${c.id}` : undefined,
           // 有表外的菜（热量留空）也算待补：卡片角上提示，点开「编辑」可填克数或热量
           pending: Boolean(picks[c.id]) || unpriced > 0,
           spine: totals.protein_g !== null || totals.carbs_g !== null || totals.fat_g !== null
@@ -121,6 +126,21 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
       sub: '体重手账',
       pending: false,
     })),
+    // 体态、训练照片：和其他记录一样按时间排成方块；体态照片带上一张，好对比
+    ...photos.map((p): DeckItem => {
+      const before = p.kind === 'body' ? previousBodyPhoto(p.logged_at) : null;
+      return {
+        key: `photo-${p.id}`, kind: 'photo', photoKind: p.kind, photoId: p.id,
+        photo: `/api/photos/${p.id}?v=${encodeURIComponent(p.logged_at)}`,
+        time: clock.format(new Date(p.logged_at)), minutes: minutesOf(p.logged_at), date: p.date,
+        title: PHOTO_KINDS[p.kind], sub: p.note ?? '', pending: false, weight: p.weight,
+        compare: before ? {
+          src: `/api/photos/${before.id}?v=${encodeURIComponent(before.logged_at)}`,
+          date: before.date, weight: before.weight,
+          days: Math.round((Date.parse(p.date) - Date.parse(before.date)) / 86400000),
+        } : null,
+      };
+    }),
   ].sort((a, b) => a.minutes - b.minutes);
 
   const meals = day.entries.filter((c) => c.entry_type === 'meal').length;
@@ -135,7 +155,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
     <JournalShell active="record" title={past ? '当天记录' : '今天'} today={now} className={`is-record is-ledger${past ? ' is-past' : ''}`} hideNav={!past} backdrop={backdrop}
       back={past ? { href: `/history/calendar?date=${past}`, label: '月历' } : undefined}
       headerAction={past ? <div className="journal-head-actions"><span className="journal-head-label">记录</span></div> : <RecordHeadButtons />}
-      hero={past ? <BigDate date={today} note={`${meals} 餐 · ${workouts} 次训练`}>
+      hero={past ? <BigDate date={today} note={[meals ? `${meals} 餐` : '', workouts ? `${workouts} 次训练` : '', photos.length ? `${photos.length} 张照片` : ''].filter(Boolean).join(' · ') || '没有记录'}>
         {kcal > 0 && <small className="hero-kcal"><b>{Math.round(kcal).toLocaleString('zh-CN')}</b> 千卡摄入</small>}
       </BigDate> : <div className="record-hero">
         {/* 今天：大标题加一行小字，不再叠一个超大日期（11 月 24 日用户觉得原版式太满） */}

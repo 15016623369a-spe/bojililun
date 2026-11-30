@@ -9,17 +9,19 @@ import GlassSheet, { type SheetOrigin } from './ui/GlassSheet';
 import { calcMealTotals, formatWorkoutSummary } from '@/lib/calculations';
 import Icon, { type IconName } from './ui/Icon';
 import CountUp from './ui/CountUp';
+import PhotoViewer, { type ViewerPhoto } from './PhotoViewer';
+import { useRouter } from 'next/navigation';
 
 /** 卡片上要显示的内容由服务端按手账数据算好传进来（时间按 APP_TZ），这里只负责排版和交互。 */
 export type DeckItem = {
   key: string;
   /** 手账卡 id；体重记录没有，不能编辑 */
   cardId?: number;
-  kind: 'workout' | 'meal' | 'plan_draft' | 'body_metrics';
+  kind: 'workout' | 'meal' | 'plan_draft' | 'body_metrics' | 'photo';
   time: string;
   minutes: number;
   title: string;
-  metric?: { value: string; unit: string; approx?: boolean };
+  metric?: { value: string; unit: string; approx?: boolean; pending?: boolean };
   sub: string;
   pending: boolean;
   /** 角标文字；不给时饮食写「可校正」、其他写「待补」 */
@@ -28,6 +30,13 @@ export type DeckItem = {
   spine?: { tone: 'sets' | 'macro'; parts: number[] };
   /** 训练卡底色的浓淡（0–1）：容量、运动消耗，口径同回顾 */
   glow?: { volume: number; burn: number };
+  /** 照片：饮食卡的原图，或者体态 / 训练照片 */
+  photo?: string;
+  photoId?: number;
+  photoKind?: 'body' | 'training';
+  date?: string;
+  weight?: number | null;
+  compare?: ViewerPhoto['compare'];
 };
 
 const KIND: Record<DeckItem['kind'], { label: string; icon: IconName }> = {
@@ -35,8 +44,9 @@ const KIND: Record<DeckItem['kind'], { label: string; icon: IconName }> = {
   meal: { label: '饮食', icon: 'bowl' },
   plan_draft: { label: '计划草稿', icon: 'note' },
   body_metrics: { label: '体重', icon: 'chart' },
+  photo: { label: '照片', icon: 'note' },
 };
-const KIND_CLASS: Record<DeckItem['kind'], string> = { workout: 'training', meal: 'meal', plan_draft: 'note', body_metrics: 'weight' };
+const KIND_CLASS: Record<DeckItem['kind'], string> = { workout: 'training', meal: 'meal', plan_draft: 'note', body_metrics: 'weight', photo: 'photo' };
 const haptic = (ms = 5) => { try { navigator.vibrate?.(ms); } catch { /* iOS 网页无振动 */ } };
 const fmt = (n: number) => Math.round(n).toLocaleString('zh-CN');
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -97,6 +107,17 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
   const [flipped, setFlipped] = useState<string | null>(() => items.find((item) => selectedCard !== undefined && item.cardId === selectedCard)?.key ?? null);
   const [editing, setEditing] = useState<string | null>(null);
   const turning = useRef(false);
+  const router = useRouter();
+  // 这一天所有照片（体态、训练、带图的饮食），点开后左右滑着看
+  const viewerPhotos: ViewerPhoto[] = items.filter((item) => item.photo).map((item) => ({
+    key: item.key, src: item.photo!, time: item.time, date: item.date, note: item.sub || undefined, weight: item.weight,
+    photoId: item.photoId, compare: item.compare,
+    ...(item.kind === 'photo'
+      ? { label: item.title, tone: item.photoKind ?? 'training' }
+      : { label: '饮食', tone: 'meal' as const, title: item.title, note: undefined }),
+  }));
+  const [viewing, setViewing] = useState<number | null>(null);
+  const openPhoto = (key: string) => { haptic(6); setViewing(Math.max(0, viewerPhotos.findIndex((p) => p.key === key))); };
   // 进页面时已经在的卡；之后才出现的就是刚记下的，弹进来、读数从 0 数上去
   const initial = useRef<Set<string> | null>(null);
   if (initial.current === null) initial.current = new Set(items.map((item) => item.key));
@@ -178,6 +199,20 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
         const back = backOf(item, c);
         const isFlipped = flipped === item.key;
         const fresh = isFresh(item.key);
+        // 体态、训练照片：整块是照片，左上一枚毛玻璃小签，点开看大图
+        if (item.kind === 'photo') return <article key={item.key} data-key={item.key} className="deck-card photo" data-tone={item.photoKind}
+          data-fresh={fresh || undefined} onPointerDown={press} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}>
+          <button type="button" className="deck-face deck-photo" onClick={() => openPhoto(item.key)} aria-label={`${item.title}照片 ${item.time}，点开看大图`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={item.photo} alt="" loading="lazy" draggable={false} />
+            <span className="deck-photo-tag"><i className="deck-dot" aria-hidden="true" />{item.title}<time>{item.time}</time></span>
+            {/* 有上一张体态照片可对比：右上角一枚小图标（两格并排） */}
+            {item.compare && <span className="deck-photo-cmp" aria-label="可以和上一张对比">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="7.5" height="14" rx="2" /><rect x="13.5" y="5" width="7.5" height="14" rx="2" /></svg>
+            </span>}
+            {item.sub && <span className="deck-photo-note">{item.sub}</span>}
+          </button>
+        </article>;
         return <article key={item.key} data-key={item.key} className={`deck-card ${KIND_CLASS[item.kind]}`}
           data-flipped={isFlipped || undefined} data-lifted={editing === item.key || undefined} data-fresh={fresh || undefined}
           style={item.glow ? { '--gv': item.glow.volume.toFixed(3), '--gb': item.glow.burn.toFixed(3) } as React.CSSProperties : undefined}
@@ -186,7 +221,10 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
             {item.spine.parts.map((part, i) => <i key={i} style={{ flexGrow: Math.max(part, 0.0001), '--i': i } as React.CSSProperties} />)}
           </span>}
           {/* 正面：顶栏类别+时间、标题、核心指标与营养/组数摘要（紧凑无空洞） */}
-          {!isFlipped && <button type="button" className="deck-card-body deck-face" aria-expanded={false} onClick={() => flip(item.key)}>
+          {!isFlipped && <button type="button" className={`deck-card-body deck-face${item.photo ? ' has-photo' : ''}`} aria-expanded={false} onClick={() => flip(item.key)}>
+            {/* 带照片的饮食卡：照片做底，下半部分压一层磨砂玻璃放读数 */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {item.photo && <img className="deck-photo-bg" src={item.photo} alt="" loading="lazy" draggable={false} />}
             <span className="deck-kind">
               <span className="deck-kind-label"><i className="deck-dot" aria-hidden="true" />{KIND[item.kind].label}</span>
               {item.pending
@@ -195,7 +233,7 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
             </span>
             <strong>{item.title}</strong>
             {item.metric ? (
-              <b className="big-num deck-metric">
+              <b className={`big-num deck-metric${item.metric.pending ? ' is-pending' : ''}`}>
                 {item.metric.approx && <span className="deck-approx">≈</span>}
                 <CountUp value={item.metric.value} run={fresh} />
                 <span className="deck-unit">{item.metric.unit}</span>
@@ -210,6 +248,8 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
             onClick={() => flip(item.key)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(item.key); } }}>
             <div className="deck-back-head">
               <span className="deck-back-kind"><i className="deck-dot" aria-hidden="true" /><time>{item.time}</time></span>
+              {item.photo && <button type="button" className="deck-back-edit is-photo" aria-label="看照片"
+                onClick={(e) => { e.stopPropagation(); openPhoto(item.key); }}>照片</button>}
               {c && <button type="button" className="deck-back-edit"
                 onClick={(e) => { e.stopPropagation(); edit(item, e.currentTarget.closest<HTMLElement>('.deck-card'), e.detail === 0); }}>编辑</button>}
             </div>
@@ -228,6 +268,9 @@ export default function LedgerDeck({ items, cards, picks, past = false, selected
         </article>;
       })}
     </div>
+
+    {viewing !== null && viewerPhotos.length > 0 && <PhotoViewer photos={viewerPhotos} start={viewing}
+      onClose={() => setViewing(null)} onDeleted={() => router.refresh()} />}
 
     {pick && <GlassSheet key={pick.key} origin={origin} historyKey="recordSheet"
       title={pick.title} kicker={`${KIND[pick.kind].label} · ${pick.time}`}
