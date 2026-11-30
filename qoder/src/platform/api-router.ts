@@ -12,6 +12,7 @@ import * as logRoute from '@/app/api/log/route';
 import * as mealRoute from '@/app/api/meal/route';
 import * as mealsRoute from '@/app/api/meals/route';
 import * as memoryRoute from '@/app/api/memory/route';
+import * as photosRoute from '@/app/api/photos/route';
 import * as planRoute from '@/app/api/plan/route';
 import * as profileRoute from '@/app/api/profile/route';
 import * as recordUndoRoute from '@/app/api/record-undo/route';
@@ -20,7 +21,8 @@ import * as sessionSetRoute from '@/app/api/session/set/route';
 import * as todayRoute from '@/app/api/today/route';
 import * as trainingProfileRoute from '@/app/api/training-profile/route';
 import { getExercise } from '@/lib/exercise';
-import { getUpload } from './upload-store';
+import { dayPhotoImage } from '@/lib/core/photos';
+import { dataUrlToBytes, getUpload } from './upload-store';
 
 type RouteHandler = (req: Request, ctx?: unknown) => Promise<Response> | Response;
 type RouteMod = {
@@ -46,6 +48,7 @@ const STATIC_ROUTES: Record<string, RouteMod> = {
   '/api/meal': mealRoute,
   '/api/meals': mealsRoute,
   '/api/memory': memoryRoute,
+  '/api/photos': photosRoute,
   '/api/plan': planRoute,
   '/api/profile': profileRoute,
   '/api/record-undo': recordUndoRoute,
@@ -84,6 +87,14 @@ export function installApiRouter(): void {
     if (p.startsWith('/api/ledger/photo/')) {
       const id = decodeURIComponent(p.slice('/api/ledger/photo/'.length));
       return ledgerPhotoRoute.GET(req, { params: Promise.resolve({ id }) });
+    }
+    if (p.startsWith('/api/photos/')) {
+      // 体态 / 训练照片：服务端版用 Buffer 解码，浏览器里换成 dataUrlToBytes
+      const id = Number(decodeURIComponent(p.slice('/api/photos/'.length)));
+      const image = Number.isSafeInteger(id) && id > 0 ? dayPhotoImage(id) : null;
+      const parsed = image ? dataUrlToBytes(image) : null;
+      if (!parsed) return new Response(null, { status: 404 });
+      return new Response(parsed.bytes as unknown as BodyInit, { headers: { 'Content-Type': parsed.mime, 'Cache-Control': 'private, no-store' } });
     }
     if (p.startsWith('/api/gif/')) {
       const id = decodeURIComponent(p.slice('/api/gif/'.length));
